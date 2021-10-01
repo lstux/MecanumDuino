@@ -1,0 +1,22 @@
+[
+  {
+    "Sourcefile": null,
+    "Include": "",
+    "Includepath": "/opt/arduino/arduino-1.8.13/hardware/arduino/avr/cores/arduino"
+  },
+  {
+    "Sourcefile": null,
+    "Include": "",
+    "Includepath": "/opt/arduino/arduino-1.8.13/hardware/arduino/avr/variants/eightanaloginputs"
+  },
+  {
+    "Sourcefile": "/home/nsd/Nextcloud/Projects/MecanumDuino/lib/HBridge3/examples/HBridge/build/sketch/HBridge.ino.cpp",
+    "Include": "",
+    "Includepath": null
+  },
+  {
+    "Sourcefile": "/home/nsd/Nextcloud/Projects/MecanumDuino/lib/HBridge3/examples/HBridge/build/sketch/HBridge.cpp",
+    "Include": "",
+    "Includepath": null
+  }
+]
