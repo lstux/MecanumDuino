@@ -1,0 +1,26 @@
+#pragma once
+
+#define USE_ALFREDO_CRSF
+
+#define MONITOR_BAUDRATE 115200
+//#define CRSF_BAUDRATE    420000
+#define VTX_BAUDRATE     115200
+
+#define NBLEDS 32
+
+#define MOTOR_MAXSPEED 20
+
+#define BATTERY_COEFFICIENT  6.00 //(~= 267.2 / 46.1, Voltage divider ratio)
+#define BATTERY_TYPE_LIPO    1
+#define BATTERY_TYPE_LIION   2
+#define BATTERY_TYPE         BATTERY_TYPE_LIION
+
+#if BATTERY_TYPE == BATTERY_TYPE_LIION
+  #define BATTERY_FULLVOLTAGE  12.6 // 3S LiIon full voltage (4.2V per cell)
+  #define BATTERY_LOWVOLTAGE   10.5 // 3S LiIon empty voltage (3.5V per cell)
+  #define BATTERY_EMPTYVOLTAGE 9.6  // 3S LiIon empty voltage (3.2V per cell)
+#else
+  #define BATTERY_FULLVOLTAGE  12.6 // 3S LiPo full voltage (4.2V per cell)
+  #define BATTERY_LOWVOLTAGE   10.8 // 3S LiPo low voltage (3.6V per cell)
+  #define BATTERY_EMPTYVOLTAGE 10.2 // 3S LiPo empty voltage (3.4V per cell)
+#endif
