@@ -26,8 +26,8 @@
 #define MOTOR2_CHB_PIN  10
 
 // 19/20 = USB D-/D+ : actives au boot, faisaient tourner M3 a la mise sous tension
-#define MOTOR3_ISET_PIN 39
-#define MOTOR3_IN1_PIN  3
+#define MOTOR3_ISET_PIN 3
+#define MOTOR3_IN1_PIN  39
 #define MOTOR3_IN2_PIN  21
 #define MOTOR3_CHA_PIN  47
 #define MOTOR3_CHB_PIN  48
