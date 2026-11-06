@@ -10,12 +10,8 @@
 #include "servos.h"
 #include "telemetry.h"
 #include "test_mode.h"
-
-#define ROLL_CHANNEL     1
-#define PITCH_CHANNEL    2
-#define THROTTLE_CHANNEL 3
-#define YAW_CHANNEL      4
-#define ARM_CHANNEL      5
+#include "control.h"
+#include "wifi_manager.h"
 
 HardwareSerial SerialCRSF(1);
 AlfredoCRSF crsf;
@@ -59,21 +55,17 @@ void setup() {
 void loop() {
   static uint8_t animation_mode = 1;
   static unsigned long s = millis();
+  static bool radio_seen = false;
+
+  // Wi-Fi seulement si la radio ne s'est pas connectee peu apres le demarrage
+  if (crsf.isLinkUp()) radio_seen = true;
+  if (!radio_seen && !wifi_started() && millis() > WIFI_RADIO_WAIT_MS) wifi_start();
 
   if (test_mode_update()) return;
 
   crsf.update();
   telemetry_update(crsf);
-
-  if (crsf.isLinkUp()) {
-    mecanum_update(
-      crsf.getChannel(ROLL_CHANNEL),
-      crsf.getChannel(PITCH_CHANNEL),
-      crsf.getChannel(YAW_CHANNEL),
-      crsf.getChannel(ARM_CHANNEL) > 1700
-    );
-  }
-  else mecanum_failsafe();
+  control_update(crsf);
   leds_animation(crsf.isLinkUp(), animation_mode);
 
   if (millis() - s >= 5000) {

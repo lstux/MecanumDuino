@@ -50,7 +50,17 @@ void mecanum_failsafe() {
   m4.stop();
 }
 
+// Valeur de voie RC (1000..2000 us) -> -1..1, avec zone morte au centre
+static float stick(int us) {
+  if (us > 1450 && us < 1550) return 0;
+  return constrain((us - 1500) / 500.0f, -1.0f, 1.0f);
+}
+
 void mecanum_update(int roll, int pitch, int yaw, bool armed) {
+  mecanum_drive(stick(roll), stick(pitch), stick(yaw), armed);
+}
+
+void mecanum_drive(float roll, float pitch, float yaw, bool armed) {
   if (!armed) {
     mecanum_failsafe();
     return;
@@ -65,9 +75,9 @@ void mecanum_update(int roll, int pitch, int yaw, bool armed) {
   if (m4.hasEncoder()) { sr4 = (float)(m4count - lm4count)/(millis() - lastUpdate); lm4count = m4count; }
   lastUpdate = millis();
 
-  if (yaw>1450 && yaw<1550) yaw = 1500;         float rot = (((float)yaw - 1500.0) / 500.0) * -1.0;
-  if (roll>1450 && roll < 1550) roll = 1500;    float dx  = (((float)roll - 1500.0) / 500.0) * -1.0;
-  if (pitch>1450 && pitch < 1550) pitch = 1500; float dy  = (((float)pitch - 1500.0) / 500.0) * 1.0;
+  float rot = -yaw;
+  float dx  = -roll;
+  float dy  = pitch;
 
   float mod = sqrt(dx*dx + dy*dy);
   if (mod > 1.0) mod = 1.0;

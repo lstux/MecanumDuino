@@ -38,3 +38,6 @@ void telemetry_update(AlfredoCRSF &crsf) {
     send_battery(crsf, filtered_voltage);
   }
 }
+
+float telemetry_battery_voltage() { return filtered_voltage < 0 ? battery_voltage() : filtered_voltage; }
+uint8_t telemetry_battery_percent() { return battery_percent(telemetry_battery_voltage()); }

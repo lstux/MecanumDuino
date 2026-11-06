@@ -25,6 +25,32 @@ de diagnostic s'ouvre (`help` pour la liste). Elle couvre batterie, scan I2C, en
 chaque moteur, le mixage mecanum (`drive`), les voies radio, les servos et les LEDs.
 `exit` pour revenir en mode normal.
 
+## Interface web
+
+Si la radio ELRS n'est pas connectée 5 s après le démarrage, le Wi-Fi s'active :
+connexion au meilleur réseau mémorisé (5 max), sinon point d'accès
+`MecanumDuino-XXXX` (mot de passe `mecanumduino`). Page sur http://mecanum.local
+(ou http://192.168.4.1 en point d'accès) : télécommande virtuelle, réseaux Wi-Fi,
+mise à jour du firmware.
+
+- La radio reste prioritaire : dès qu'elle est connectée, le web passe en lecture seule.
+- Sans commande web pendant 300 ms, les moteurs s'arrêtent ; après 2 s, le robot est désarmé.
+- Mise à jour sans fil : depuis la page, ou `pio run -t upload --upload-port mecanum.local`
+  (avec `upload_protocol = espota`).
+
+API (paramètres en formulaire ou en query string) :
+
+| Méthode | Route | Paramètres |
+|---------|-------|-----------|
+| GET  | `/api/status` | |
+| POST | `/api/arm` | `on=1` / `on=0` |
+| POST | `/api/drive` | `roll`, `pitch`, `yaw` de -1 à 1 (à répéter toutes les < 300 ms) |
+| POST | `/api/stop` | |
+| POST | `/api/servo` | `ch` (0-15), `us` (500-2500 ou `off`) |
+| GET  | `/api/wifi`, `/api/wifi/scan` | |
+| POST | `/api/wifi/add`, `/api/wifi/del` | `ssid`, `pass` / `i` |
+| WS   | `/ws` | `{"t":"drive","roll":0,"pitch":0.5,"yaw":0}`, `{"t":"arm","on":true}`, `{"t":"servo","ch":6,"us":1500}` ; reçoit l'état toutes les 250 ms |
+
 ## Commandes (radio)
 
 | Voie | Fonction |

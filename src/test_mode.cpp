@@ -9,6 +9,7 @@
 #include "mecanum_wheels.h"
 #include "servos.h"
 #include "telemetry.h"
+#include "wifi_manager.h"
 
 extern AlfredoCRSF crsf;
 
@@ -16,7 +17,7 @@ extern AlfredoCRSF crsf;
 #define TEST_DRIVE_STEP_MS 1500
 
 static bool active = false;
-static char line[64];
+static char line[128];
 static uint8_t line_len = 0;
 
 // Vide l'entree et retourne true si une touche a ete pressee (pour arreter un affichage continu)
@@ -46,6 +47,10 @@ static void cmd_help() {
     "  servo <0-15> <us>    impulsion servo en microsecondes\n"
     "  servo <0-15> off     coupe l'impulsion\n"
     "  leds                 teste le bandeau (rouge, vert, bleu, blanc)\n"
+    "  wifi                 etat du Wi-Fi et reseaux memorises\n"
+    "  wifi add <ssid> <mdp>  memorise un reseau (SSID sans espace ; sinon passer par la page web)\n"
+    "  wifi del <n>         oublie le reseau n\n"
+    "  wifi on              demarre le Wi-Fi maintenant\n"
     "  exit                 quitte le mode test"
   );
 }
@@ -151,6 +156,22 @@ static void cmd_leds() {
   leds_fill(CRGB::Black);
 }
 
+static void cmd_wifi(const char *arg1, const char *rest) {
+  if (!strcmp(arg1, "add")) {
+    char ssid[33] = "", pass[64] = "";
+    sscanf(rest, "%32s %63s", ssid, pass);
+    Serial.println(wifi_add(ssid, pass) ? "reseau memorise (pris en compte au prochain demarrage)"
+                                        : "refuse : SSID vide ou mot de passe de 1 a 7 caracteres");
+  } else if (!strcmp(arg1, "del")) {
+    Serial.println(wifi_remove(atoi(rest)) ? "reseau oublie" : "index invalide");
+  } else if (!strcmp(arg1, "on")) {
+    wifi_start();
+  } else {
+    Serial.printf("Wi-Fi : %s %s %s\n", wifi_mode_name(), wifi_current_ssid().c_str(), wifi_ip().c_str());
+    for (uint8_t i = 0; i < wifi_count(); i++) Serial.printf("  %d: %s\n", i, wifi_ssid(i).c_str());
+  }
+}
+
 static void run_command(char *cmd) {
   char word[16] = "", arg1[16] = "", arg2[16] = "", arg3[16] = "";
   sscanf(cmd, "%15s %15s %15s %15s", word, arg1, arg2, arg3);
@@ -167,8 +188,17 @@ static void run_command(char *cmd) {
   else if (!strcmp(word, "crsf")) cmd_crsf();
   else if (!strcmp(word, "servo") && arg2[0]) cmd_servo(atoi(arg1), arg2);
   else if (!strcmp(word, "leds")) cmd_leds();
+  else if (!strcmp(word, "wifi")) {
+    // le reste de la ligne apres "wifi <sous-commande> "
+    const char *rest = strstr(cmd, arg1);
+    rest = rest && arg1[0] ? rest + strlen(arg1) : "";
+    while (*rest == ' ') rest++;
+    cmd_wifi(arg1, rest);
+  }
   else if (word[0]) Serial.printf("Commande inconnue : %s (help)\n", word);
 }
+
+bool test_mode_active() { return active; }
 
 bool test_mode_update() {
   while (Serial.available()) {

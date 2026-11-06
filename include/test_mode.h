@@ -5,3 +5,4 @@
 // En mode test, la conduite par radio est desactivee et les moteurs sont arretes.
 // Retourne true si le mode test est actif (la boucle normale doit alors etre sautee).
 bool test_mode_update();
+bool test_mode_active();

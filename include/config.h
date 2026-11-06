@@ -8,6 +8,24 @@
 
 #define TELEMETRY_INTERVAL_MS 500
 
+// Voies radio (1 = premiere voie)
+#define CH_ROLL     1
+#define CH_PITCH    2
+#define CH_THROTTLE 3
+#define CH_YAW      4
+#define CH_ARM      5
+#define CH_ARM_THRESHOLD 1700
+
+// Wi-Fi / web
+#define WIFI_RADIO_WAIT_MS   5000   // sans lien radio apres ce delai au boot, le Wi-Fi demarre
+#define WIFI_STA_TIMEOUT_MS  15000  // essai des reseaux connus avant de passer en point d'acces
+#define WIFI_MAX_NETWORKS    5
+#define WIFI_HOSTNAME        "mecanum"         // http://mecanum.local
+#define WIFI_AP_SSID_PREFIX  "MecanumDuino-"   // + 4 derniers chiffres hexa de l'adresse MAC
+#define WIFI_AP_PASSWORD     "mecanumduino"    // 8 caracteres minimum
+#define WEB_CMD_TIMEOUT_MS   300    // sans commande web : moteurs arretes
+#define WEB_DISARM_MS        2000   // sans commande web : desarmement
+
 #define NBLEDS 32
 
 #define MOTOR_MAXSPEED 20

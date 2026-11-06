@@ -3,6 +3,7 @@
 ## 0. Fait
 - Repo restructuré, M3 hors des broches USB, PCA9685, mode test série, lidar identifié (YDLidar).
 - Télémétrie ELRS : batterie (tension + % estimé).
+- Wi-Fi (STA multi-réseaux / AP), interface web, API, WebSocket, mise à jour OTA.
 
 ## 1. Valider le matériel (mode test)
 - `enc` / `motor n v` / `drive` : sens des moteurs, attribution et sens des encodeurs.
