@@ -73,6 +73,9 @@ float readBatteryVoltage() {
 }
 
 void setup() {
+  // En premier : mettre les ponts en H a l'arret avant tout delai d'init
+  mecanum_begin();
+
   Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
   Serial.begin(MONITOR_BAUDRATE);
   Serial.println("Setup started");
@@ -102,8 +105,6 @@ void setup() {
   SerialVTX.begin(VTX_BAUDRATE, SERIAL_8N1, UART2_RX_PIN, UART2_TX_PIN);
   leds_fill(63, 192, 127);
   delay(200);
-
-  mecanum_begin();
 
   leds_fill(0, 255, 20);
   delay(200);

@@ -6,7 +6,7 @@
 
 class ESPDCMotor {
   public:
-    ESPDCMotor(int ch1pin, int ch2pin, int enpin, uint8_t inverted = ESPDCMOTOR_UNINVERTED);
+    ESPDCMotor(int ch1pin, int ch2pin, int enpin, uint8_t inverted = ESPDCMOTOR_UNINVERTED, int encApin = -1, int encBpin = -1);
     void begin();
     void setDirection(uint8_t inverted);
     void setSpeed(int speed); // speed: -255 to 255

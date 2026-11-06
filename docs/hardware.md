@@ -16,18 +16,21 @@ Source de vérité : [`include/pins_config.h`](../include/pins_config.h).
 |--------|-----------|-----|-----|-------|-------|
 | M1 | 4  | 5  | 6  | 7  | 15 |
 | M2 | 14 | 13 | 12 | 11 | 10 |
-| M3 | 19 | 20 | 21 | 47 | 48 |
+| M3 | 39 | 3  | 21 | 47 | 48 |
 | M4 | 1  | 2  | 42 | 41 | 40 |
 
 Driver moteur : modèle à identifier (plus de L298N sur ce montage).
 
 ## Points connus
 
-- **M3 tourne à la mise sous tension** : GPIO19/20 sont les D-/D+ de l'USB natif
-  de l'ESP32-S3, actifs au boot (pull-up sur D+). À corriger.
+- **M3 tournait à la mise sous tension** : il était câblé sur GPIO19/20 (D-/D+ de
+  l'USB natif, actifs dès le boot). Déplacé sur 39 (ISET) et 3 (IN1) ; 19/20 sont
+  de nouveau libres pour l'USB. Conseillé : pull-down 10 kΩ sur chaque ISET pour
+  garder les moteurs coupés pendant le boot.
 - **GPIO45 (SDA) est une broche de strapping** (tension VDD_SPI) : un pull-up I2C
   externe (ex. module PCA9685) peut empêcher le boot. À vérifier avant d'ajouter le bras.
-- **GPIO0 (SCL) est une broche de strapping** (mode boot) : un pull-up est sans danger.
+- **GPIO0 (SCL) et GPIO3 (M3 IN1) sont des broches de strapping** sans effet ici
+  (pull-up OK sur GPIO0, GPIO3 ne compte que si l'eFuse JTAG_SEL est brûlé).
 - **GPIO35–37 sont réservés à la PSRAM octale** sur un N16R8 : ne pas les utiliser.
   Le pan/tilt caméra passera par le PCA9685.
 

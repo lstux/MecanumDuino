@@ -4,25 +4,25 @@
 #include "pins_config.h"
 #include "config.h"
 
-ESPDCMotor m1(MOTOR1_IN1_PIN, MOTOR1_IN2_PIN, MOTOR1_ISET_PIN, ESPDCMOTOR_INVERTED);
-ESPDCMotor m2(MOTOR2_IN1_PIN, MOTOR2_IN2_PIN, MOTOR2_ISET_PIN, ESPDCMOTOR_INVERTED);
-ESPDCMotor m3(MOTOR3_IN1_PIN, MOTOR3_IN2_PIN, MOTOR3_ISET_PIN);
-ESPDCMotor m4(MOTOR4_IN1_PIN, MOTOR4_IN2_PIN, MOTOR4_ISET_PIN);
+ESPDCMotor m1(MOTOR1_IN1_PIN, MOTOR1_IN2_PIN, MOTOR1_ISET_PIN, ESPDCMOTOR_INVERTED, MOTOR1_CHA_PIN, MOTOR1_CHB_PIN);
+ESPDCMotor m2(MOTOR2_IN1_PIN, MOTOR2_IN2_PIN, MOTOR2_ISET_PIN, ESPDCMOTOR_INVERTED, MOTOR2_CHA_PIN, MOTOR2_CHB_PIN);
+ESPDCMotor m3(MOTOR3_IN1_PIN, MOTOR3_IN2_PIN, MOTOR3_ISET_PIN, ESPDCMOTOR_UNINVERTED, MOTOR3_CHA_PIN, MOTOR3_CHB_PIN);
+ESPDCMotor m4(MOTOR4_IN1_PIN, MOTOR4_IN2_PIN, MOTOR4_ISET_PIN, ESPDCMOTOR_UNINVERTED, MOTOR4_CHA_PIN, MOTOR4_CHB_PIN);
 volatile long m1count = 0;
 volatile long m2count = 0;
 volatile long m3count = 0;
 volatile long m4count = 0;
 
-void IRAM_ATTR m1InterruptHandler() { if (!digitalRead(MOTOR1_CHB_PIN)) m1count++; else m1count--; Serial.println("M1 Interrupt"); }
-void IRAM_ATTR m2InterruptHandler() { if (!digitalRead(MOTOR2_CHB_PIN)) m2count++; else m2count--; Serial.println("M2 Interrupt"); }
-void IRAM_ATTR m3InterruptHandler() { if (!digitalRead(MOTOR3_CHB_PIN)) m3count++; else m3count--; Serial.println("M3 Interrupt"); }
-void IRAM_ATTR m4InterruptHandler() { if (!digitalRead(MOTOR4_CHB_PIN)) m4count++; else m4count--; Serial.println("M4 Interrupt"); }
+void IRAM_ATTR m1InterruptHandler() { if (!digitalRead(MOTOR1_CHB_PIN)) m1count++; else m1count--; }
+void IRAM_ATTR m2InterruptHandler() { if (!digitalRead(MOTOR2_CHB_PIN)) m2count++; else m2count--; }
+void IRAM_ATTR m3InterruptHandler() { if (!digitalRead(MOTOR3_CHB_PIN)) m3count++; else m3count--; }
+void IRAM_ATTR m4InterruptHandler() { if (!digitalRead(MOTOR4_CHB_PIN)) m4count++; else m4count--; }
 
 void mecanum_begin() {
-  m1.begin(); pinMode(MOTOR1_CHA_PIN, INPUT_PULLUP); pinMode(MOTOR1_CHB_PIN, INPUT_PULLUP); attachInterrupt(MOTOR1_CHA_PIN, m1InterruptHandler, CHANGE);
-  m2.begin(); pinMode(MOTOR1_CHA_PIN, INPUT_PULLUP); pinMode(MOTOR1_CHB_PIN, INPUT_PULLUP); attachInterrupt(MOTOR2_CHA_PIN, m2InterruptHandler, CHANGE);
-  m3.begin(); pinMode(MOTOR1_CHA_PIN, INPUT_PULLUP); pinMode(MOTOR1_CHB_PIN, INPUT_PULLUP); attachInterrupt(MOTOR3_CHA_PIN, m3InterruptHandler, RISING);
-  m4.begin(); pinMode(MOTOR1_CHA_PIN, INPUT_PULLUP); pinMode(MOTOR1_CHB_PIN, INPUT_PULLUP); attachInterrupt(MOTOR4_CHA_PIN, m4InterruptHandler, RISING);
+  m1.begin(); attachInterrupt(MOTOR1_CHA_PIN, m1InterruptHandler, CHANGE);
+  m2.begin(); attachInterrupt(MOTOR2_CHA_PIN, m2InterruptHandler, CHANGE);
+  m3.begin(); attachInterrupt(MOTOR3_CHA_PIN, m3InterruptHandler, RISING);
+  m4.begin(); attachInterrupt(MOTOR4_CHA_PIN, m4InterruptHandler, RISING);
 }
 
 void mecanum_failsafe() {
@@ -40,6 +40,7 @@ void mecanum_update(int roll, int pitch, int yaw, bool armed) {
   static unsigned long lastUpdate = 0;
   static long lm1count = 0, lm2count = 0, lm3count = 0, lm4count = 0;
   float sr1 = 0, sr2 = 0, sr3 = 0, sr4 = 0;
+  if (millis() == lastUpdate) return; // au plus une mise a jour par ms (evite la division par 0)
   if (m1.hasEncoder()) { sr1 = (float)(m1count - lm1count)/(millis() - lastUpdate); lm1count = m1count; }
   if (m2.hasEncoder()) { sr2 = (float)(m2count - lm2count)/(millis() - lastUpdate); lm2count = m2count; }
   if (m3.hasEncoder()) { sr3 = (float)(m3count - lm3count)/(millis() - lastUpdate); lm3count = m3count; }

@@ -1,10 +1,13 @@
 #include "ESPDCMotor.h"
 
-ESPDCMotor::ESPDCMotor(int ch1pin, int ch2pin, int enpin, uint8_t inverted) {
+ESPDCMotor::ESPDCMotor(int ch1pin, int ch2pin, int enpin, uint8_t inverted, int encApin, int encBpin) {
   this->_ch1pin = ch1pin;
   this->_ch2pin = ch2pin;
   this->_enpin  = enpin;
   this->_inverted = inverted;
+  this->_encA = encApin;
+  this->_encB = encBpin;
+  this->_encoderCount = 0;
 }
 
 void ESPDCMotor::begin() {
@@ -12,6 +15,10 @@ void ESPDCMotor::begin() {
   pinMode(this->_ch2pin, OUTPUT);
   pinMode(this->_enpin,  OUTPUT);
   this->stop();
+  if (this->hasEncoder()) {
+    pinMode(this->_encA, INPUT_PULLUP);
+    pinMode(this->_encB, INPUT_PULLUP);
+  }
 }
 
 void ESPDCMotor::setDirection(uint8_t inverted) {
