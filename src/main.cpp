@@ -7,6 +7,7 @@
 #include "leds.h"
 
 #include "mecanum_wheels.h"
+#include "servos.h"
 
 //#include <ESP32Servo.h>
 
@@ -79,6 +80,8 @@ void setup() {
   Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
   Serial.begin(MONITOR_BAUDRATE);
   Serial.println("Setup started");
+
+  Serial.printf("PCA9685 (0x%02X): %s\n", PCA9685_ADDR, servos_begin() ? "OK" : "absent");
 
   pinMode(BATTERY_PIN, INPUT);
   Serial.printf("Battery voltage: %.2f V\n", readBatteryVoltage());

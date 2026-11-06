@@ -19,6 +19,19 @@ Source de vérité : [`include/pins_config.h`](../include/pins_config.h).
 | M3 | 3  | 39 | 21 | 47 | 48 |
 | M4 | 1  | 2  | 42 | 41 | 40 |
 
+## PCA9685 (I2C 0x40, SDA 45 / SCL 0)
+
+| Sortie | Servo |
+|--------|-------|
+| 0 à 5 | articulations 1 à 6 du bras |
+| 6 | caméra pan |
+| 7 | caméra tilt |
+
+Code : `include/servos.h`, `src/servos.cpp` (pilote direct, 50 Hz, impulsions bornées à
+500–2500 µs par défaut, à affiner par servo avec `servo_set_limits`). Au démarrage aucun
+servo n'est commandé : pas d'impulsion tant qu'on n'appelle pas `servo_write_*`.
+Alimenter le VCC du module en 3,3 V (logique I2C) et V+ avec l'alimentation servos dédiée.
+
 Driver moteur : modèle à identifier (plus de L298N sur ce montage).
 
 ## Points connus

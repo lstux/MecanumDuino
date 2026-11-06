@@ -10,6 +10,13 @@
 
 #define MOTOR_MAXSPEED 20
 
+// PCA9685 (servos du bras + pan/tilt camera)
+#define PCA9685_ADDR   0x40
+#define PCA9685_OSC_HZ 25000000 // oscillateur interne, ~+-5% selon les puces
+#define SERVO_FREQ_HZ  50
+#define SERVO_DEFAULT_MIN_US 500
+#define SERVO_DEFAULT_MAX_US 2500
+
 #define BATTERY_COEFFICIENT  6.00 //(~= 267.2 / 46.1, Voltage divider ratio)
 #define BATTERY_TYPE_LIPO    1
 #define BATTERY_TYPE_LIION   2
