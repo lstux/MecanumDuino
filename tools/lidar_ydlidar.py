@@ -9,6 +9,7 @@ Le lidar émet en continu à 115200 bauds, sans commande. Trame :
 Usage :
   tools/lidar_ydlidar.py [--port /dev/ttyUSB0] [--revs 20]      # stats par tour
   tools/lidar_ydlidar.py --svg scan.svg                          # dessine un tour
+  tools/lidar_ydlidar.py --raw capture.bin --seconds 10          # capture brute (rejouable dans lidar_viewer.html)
 Dépendance : pyserial.
 """
 import argparse
@@ -95,9 +96,19 @@ def main():
     ap.add_argument("--baud", type=int, default=115200)
     ap.add_argument("--revs", type=int, default=20, help="nombre de tours à afficher")
     ap.add_argument("--svg", help="enregistre un tour en SVG et quitte")
+    ap.add_argument("--raw", help="enregistre les octets bruts du port dans ce fichier et quitte")
+    ap.add_argument("--seconds", type=float, default=10, help="durée de la capture brute")
     args = ap.parse_args()
 
     with serial.Serial(args.port, args.baud, timeout=0.5) as ser:
+        if args.raw:
+            import time
+            end = time.time() + args.seconds
+            with open(args.raw, "wb") as f:
+                while time.time() < end:
+                    f.write(ser.read(4096))
+            print(f"capture -> {args.raw}")
+            return
         revs = revolutions(ser)
         next(revs)  # premier tour souvent incomplet
         if args.svg:

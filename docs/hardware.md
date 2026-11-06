@@ -46,7 +46,10 @@ Trame (little endian) : `AA 55 | CT | LSN | FSA | LSA | CS | LSN × Si`
 - distance = `Si / 4` mm, 0 = pas de mesure
 - `CS` = XOR des mots 16 bits `0x55AA, FSA, (LSN<<8)|CT, LSA, Si...`
 
-Décodeur PC : `tools/lidar_ydlidar.py` (stats par tour, ou `--svg scan.svg`).
+Outils PC :
+- `tools/lidar_viewer.html` : vue temps réel dans Chrome/Chromium (Web Serial), secteur avant,
+  rémanence, export CSV, relecture d'une capture brute.
+- `tools/lidar_ydlidar.py` : stats par tour, `--svg scan.svg`, `--raw capture.bin`.
 Branchement prévu sur l'ESP32 : à définir (UART libre, RX seul suffit).
 
 ## Points connus
