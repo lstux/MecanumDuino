@@ -8,6 +8,7 @@
 #include "leds.h"
 #include "mecanum_wheels.h"
 #include "servos.h"
+#include "telemetry.h"
 
 extern AlfredoCRSF crsf;
 
@@ -193,6 +194,7 @@ bool test_mode_update() {
   }
   if (active) {
     crsf.update();
+    telemetry_update(crsf);
     leds_animation(crsf.isLinkUp(), LEDS_ANIMATION_OFF);
   }
   return active;

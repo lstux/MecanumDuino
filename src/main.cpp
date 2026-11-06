@@ -8,6 +8,7 @@
 #include "leds.h"
 #include "mecanum_wheels.h"
 #include "servos.h"
+#include "telemetry.h"
 #include "test_mode.h"
 
 #define ROLL_CHANNEL     1
@@ -62,6 +63,7 @@ void loop() {
   if (test_mode_update()) return;
 
   crsf.update();
+  telemetry_update(crsf);
 
   if (crsf.isLinkUp()) {
     mecanum_update(

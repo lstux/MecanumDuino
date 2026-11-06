@@ -6,6 +6,8 @@
 //#define CRSF_BAUDRATE    420000
 #define VTX_BAUDRATE     115200
 
+#define TELEMETRY_INTERVAL_MS 500
+
 #define NBLEDS 32
 
 #define MOTOR_MAXSPEED 20
