@@ -25,6 +25,24 @@ void mecanum_begin() {
   m4.begin(); attachInterrupt(MOTOR4_CHA_PIN, m4InterruptHandler, RISING);
 }
 
+void mecanum_motor(uint8_t n, int speed) {
+  ESPDCMotor *motors[4] = { &m1, &m2, &m3, &m4 };
+  if (n < 1 || n > 4) return;
+  motors[n - 1]->setSpeed(speed);
+}
+
+void mecanum_counts(long counts[4]) {
+  noInterrupts();
+  counts[0] = m1count; counts[1] = m2count; counts[2] = m3count; counts[3] = m4count;
+  interrupts();
+}
+
+void mecanum_reset_counts() {
+  noInterrupts();
+  m1count = m2count = m3count = m4count = 0;
+  interrupts();
+}
+
 void mecanum_failsafe() {
   m1.stop();
   m2.stop();

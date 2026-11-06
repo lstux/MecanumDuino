@@ -1,5 +1,5 @@
 #include "leds.h"
-#include "mecanum_wheels.h"
+#include "battery.h"
 
 CRGB leds[NBLEDS];
 
@@ -31,7 +31,7 @@ void leds_status_indicator(bool linkUp) {
   for (uint8_t i=0; i<NBLEDS; i++) leds[i] = CRGB::Black;
   CRGB vbat_color = CRGB::Red, link_color = CRGB::Red;
   
-  float vbat = ((float)analogRead(BATTERY_PIN) / 4095.0) * 3.3 * BATTERY_COEFFICIENT;
+  float vbat = battery_voltage();
   if (vbat >= BATTERY_LOWVOLTAGE) vbat_color = CRGB::Green;
   else if (vbat >= BATTERY_EMPTYVOLTAGE) vbat_color = CRGB::Yellow;
   leds[0] = vbat_color;

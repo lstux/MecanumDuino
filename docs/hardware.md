@@ -34,6 +34,21 @@ Alimenter le VCC du module en 3,3 V (logique I2C) et V+ avec l'alimentation serv
 
 Driver moteur : modèle à identifier (plus de L298N sur ce montage).
 
+## Lidar
+
+Identifié par écoute de sa sortie série (2026-11-06) : **protocole YDLidar** (X2/X2L ou
+compatible). 115200 bauds 8N1, émet en continu sans commande ni contrôle moteur.
+Environ 10 tours/s, ~250 points valides par tour (~1,4°), portée observée 0,25–4,6 m.
+
+Trame (little endian) : `AA 55 | CT | LSN | FSA | LSA | CS | LSN × Si`
+- `CT` bit 0 = début de tour (trame à 1 échantillon)
+- angle = `(FSA >> 1) / 64` °, interpolé jusqu'à `LSA` sur les LSN échantillons
+- distance = `Si / 4` mm, 0 = pas de mesure
+- `CS` = XOR des mots 16 bits `0x55AA, FSA, (LSN<<8)|CT, LSA, Si...`
+
+Décodeur PC : `tools/lidar_ydlidar.py` (stats par tour, ou `--svg scan.svg`).
+Branchement prévu sur l'ESP32 : à définir (UART libre, RX seul suffit).
+
 ## Points connus
 
 - **M3 tournait à la mise sous tension** : il était câblé sur GPIO19/20 (D-/D+ de
