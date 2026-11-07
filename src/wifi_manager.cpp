@@ -101,9 +101,14 @@ static void wifi_task(void *) {
 
   WiFi.persistent(false);
   WiFi.setHostname(WIFI_HOSTNAME);
+  WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) {
+    Serial.printf("Wi-Fi : echec %.*s (raison %d)\n", info.wifi_sta_disconnected.ssid_len,
+                  (const char *)info.wifi_sta_disconnected.ssid, info.wifi_sta_disconnected.reason);
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   if (count > 0) {
     mode_name = "connecting";
     WiFi.mode(WIFI_STA);
+    WiFi.setTxPower(WIFI_POWER_8_5dBm);
     for (uint8_t i = 0; i < count; i++) multi.addAP(ssids[i].c_str(), passes[i].c_str());
     unsigned long t0 = millis();
     while (millis() - t0 < WIFI_STA_TIMEOUT_MS) {

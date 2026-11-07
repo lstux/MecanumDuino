@@ -1,5 +1,6 @@
 #include "test_mode.h"
 #include <Arduino.h>
+#include <WiFi.h>
 #include <Wire.h>
 #include <AlfredoCRSF.h>
 #include <FastLED.h>
@@ -50,6 +51,7 @@ static void cmd_help() {
     "  wifi                 etat du Wi-Fi et reseaux memorises\n"
     "  wifi add <ssid> <mdp>  memorise un reseau (SSID sans espace ; sinon passer par la page web)\n"
     "  wifi del <n>         oublie le reseau n\n"
+    "  wifi scan            liste les reseaux 2,4 GHz visibles\n"
     "  wifi on              demarre le Wi-Fi maintenant\n"
     "  exit                 quitte le mode test"
   );
@@ -164,6 +166,14 @@ static void cmd_wifi(const char *arg1, const char *rest) {
                                         : "refuse : SSID vide ou mot de passe de 1 a 7 caracteres");
   } else if (!strcmp(arg1, "del")) {
     Serial.println(wifi_remove(atoi(rest)) ? "reseau oublie" : "index invalide");
+  } else if (!strcmp(arg1, "scan")) {
+    Serial.println("scan (2,4 GHz uniquement)...");
+    int n = WiFi.scanNetworks();
+    for (int i = 0; i < n; i++)
+      Serial.printf("  %-32s %4d dBm  canal %2d%s\n", WiFi.SSID(i).c_str(), WiFi.RSSI(i), WiFi.channel(i),
+                    WiFi.encryptionType(i) == WIFI_AUTH_OPEN ? "  ouvert" : "");
+    Serial.printf("%d reseau(x)\n", n < 0 ? 0 : n);
+    WiFi.scanDelete();
   } else if (!strcmp(arg1, "on")) {
     wifi_start();
   } else {
