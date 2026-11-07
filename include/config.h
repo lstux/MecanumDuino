@@ -37,7 +37,7 @@
 #define SERVO_DEFAULT_MIN_US 500
 #define SERVO_DEFAULT_MAX_US 2500
 
-#define BATTERY_COEFFICIENT  6.00 //(~= 267.2 / 46.1, Voltage divider ratio)
+#define BATTERY_COEFFICIENT  5.966 // pont diviseur (~6), etalonne : 12.22 V affiche pour 12.15 V reels
 #define BATTERY_TYPE_LIPO    1
 #define BATTERY_TYPE_LIION   2
 #define BATTERY_TYPE         BATTERY_TYPE_LIION

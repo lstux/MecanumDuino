@@ -76,7 +76,7 @@ void mecanum_drive(float roll, float pitch, float yaw, bool armed) {
   lastUpdate = millis();
 
   float rot = -yaw;
-  float dx  = -roll;
+  float dx  = roll;
   float dy  = pitch;
 
   float mod = sqrt(dx*dx + dy*dy);
