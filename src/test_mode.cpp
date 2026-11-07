@@ -203,11 +203,20 @@ bool test_mode_active() { return active; }
 bool test_mode_update() {
   while (Serial.available()) {
     char c = Serial.read();
-    if (c != '\n' && c != '\r') {
-      if (line_len < sizeof(line) - 1) line[line_len++] = c;
+    // Echo local : les terminaux serie n'affichent pas ce qu'on tape
+    if (c == '\b' || c == 0x7f) {
+      if (line_len > 0) { line_len--; Serial.print("\b \b"); }
       continue;
     }
-    if (line_len == 0) continue;
+    if (c != '\n' && c != '\r') {
+      if (c >= ' ' && line_len < sizeof(line) - 1) { line[line_len++] = c; Serial.print(c); }
+      continue;
+    }
+    if (line_len == 0) {
+      if (c == '\r' && active) Serial.print("\n> ");
+      continue;
+    }
+    Serial.println();
     line[line_len] = 0;
     line_len = 0;
 
@@ -217,10 +226,12 @@ bool test_mode_update() {
         mecanum_failsafe();
         Serial.println("Mode test : conduite radio desactivee, moteurs arretes.");
         cmd_help();
+        Serial.print("> ");
       }
       continue;
     }
     run_command(line);
+    if (active) Serial.print("> ");
   }
   if (active) {
     crsf.update();
