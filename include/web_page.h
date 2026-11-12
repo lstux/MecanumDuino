@@ -1,6 +1,6 @@
 #pragma once
 
-// Page unique servie sur http://mecanum.local/ : telecommande virtuelle, Wi-Fi, systeme.
+// Page unique servie sur http://mecanum.local/ : telecommande virtuelle, lidar, Wi-Fi, systeme.
 static const char WEB_PAGE[] = R"rawliteral(<!doctype html>
 <html lang="fr">
 <head>
@@ -37,7 +37,12 @@ ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-betw
 .enc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-variant-numeric:tabular-nums}
 .enc div{background:var(--bg);border-radius:6px;padding:6px}
 progress{width:100%}
-.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+#lcv{display:block;width:100%;max-width:620px;aspect-ratio:1;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;touch-action:none}
+.lopts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:center;margin:12px 0;font-size:13px;color:var(--dim)}
+.lopts select{width:auto;padding:5px}
+.lopts label{display:inline;margin:0}
+.lstat{text-align:center;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;min-height:18px}
+.ok,.pill .ok{color:var(--ok)}.bad,.pill .bad{color:var(--bad)}.warn,.pill .warn{color:var(--warn)}.dim,.pill .dim{color:var(--dim)}
 </style>
 </head>
 <body>
@@ -46,10 +51,12 @@ progress{width:100%}
   <div class="pill">Batterie <span id="bat">–</span></div>
   <div class="pill">Commande <span id="src">–</span></div>
   <div class="pill">ELRS <span id="elrs">–</span></div>
+  <div class="pill">Devant <span id="front">–</span></div>
   <div class="pill"><span id="conn" class="bad">●</span></div>
 </header>
 <nav>
   <button class="on" data-tab="drive">Pilotage</button>
+  <button data-tab="lidar">Lidar</button>
   <button data-tab="wifi">Wi-Fi</button>
   <button data-tab="sys">Système</button>
 </nav>
@@ -70,6 +77,19 @@ progress{width:100%}
     <h3>Encodeurs</h3>
     <div class="enc"><div>M1<br><span id="e0">0</span></div><div>M2<br><span id="e1">0</span></div><div>M3<br><span id="e2">0</span></div><div>M4<br><span id="e3">0</span></div></div>
   </div>
+</section>
+
+<section id="lidar">
+  <div class="lstat" id="lstat">–</div>
+  <canvas id="lcv" width="620" height="620"></canvas>
+  <div class="lstat" id="lhover">&nbsp;</div>
+  <div class="lopts">
+    <label>Portée <select id="lrange"><option>1</option><option selected>2</option><option>4</option><option>6</option></select> m</label>
+    <label>Avant du robot <select id="lrot"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+    <label><input type="checkbox" id="lmir"> Miroir</label>
+    <label>Secteur avant ± <select id="lsec"><option>15</option><option selected>30</option><option>45</option><option>60</option></select>°</label>
+  </div>
+  <div class="lbl">Vue de dessus, avant du robot en haut. Le lidar ne voit que son plan horizontal. « Avant du robot » : angle du lidar qui pointe vers l'avant.</div>
 </section>
 
 <section id="wifi">
@@ -116,6 +136,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));
   b.classList.add('on');$(b.dataset.tab).classList.add('on');
   if(b.dataset.tab==='wifi')loadWifi();
+  if(b.dataset.tab==='lidar')lidarPoll();
 });
 
 function connect(){
@@ -131,6 +152,9 @@ function render(){
   $('src').textContent={elrs:'radio',web:'web',none:'aucune'}[st.src]||'–';
   const e=st.elrs||{};
   $('elrs').innerHTML=e.link?`<span class="ok">LQ ${e.lq} · ${e.rssi} dBm</span>`:'<span class="dim">absent</span>';
+  const l=st.lidar||{};
+  const fr=l.front??0;
+  $('front').innerHTML=!l.ok?'<span class="dim">–</span>':fr?`<span class="${fr<300?'bad':fr<700?'warn':'ok'}">${(fr/1000).toFixed(2)} m</span>`:'libre';
   (st.enc||[]).forEach((v,i)=>$('e'+i).textContent=v);
   const radio=e.link,test=st.test;
   const btn=$('arm');
@@ -219,6 +243,65 @@ $('fwgo').onclick=()=>{
   x.onerror=()=>{$('fwmsg').textContent='Erreur réseau'};
   x.open('POST','/update');x.send(fd);
 };
+
+// --- Lidar : /api/lidar = 360 distances en mm (index = degre lidar, 0 = pas de mesure)
+const LOPT='mecanum.lidar';
+let lpts=null,lmouse=null;
+try{const o=JSON.parse(localStorage.getItem(LOPT)||'{}');for(const k of['lrange','lrot','lsec'])if(o[k])$(k).value=o[k];$('lmir').checked=!!o.lmir}catch(e){}
+['lrange','lrot','lsec','lmir'].forEach(k=>$(k).onchange=()=>{
+  try{localStorage.setItem(LOPT,JSON.stringify({lrange:$('lrange').value,lrot:$('lrot').value,lsec:$('lsec').value,lmir:$('lmir').checked}))}catch(e){}
+  drawLidar();
+});
+// angle robot (0 = avant, sens horaire) a partir de l'angle lidar
+const lrobot=a=>{let r=(a-+$('lrot').value+360)%360;return $('lmir').checked?(360-r)%360:r};
+async function lidarPoll(){
+  while($('lidar').classList.contains('on')){
+    const t0=Date.now();
+    try{lpts=await (await fetch('/api/lidar')).json()}catch(e){lpts=null}
+    drawLidar();
+    await new Promise(r=>setTimeout(r,Math.max(0,200-(Date.now()-t0))));
+  }
+}
+function drawLidar(){
+  const cv=$('lcv'),g=cv.getContext('2d'),W=cv.width,c=W/2,R=c-14,max=+$('lrange').value*1000,s=R/max;
+  const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+  g.clearRect(0,0,W,W);
+  const sec=+$('lsec').value,rad=a=>(a-90)*Math.PI/180;
+  // secteur avant
+  g.fillStyle='rgba(88,166,255,.08)';g.beginPath();g.moveTo(c,c);g.arc(c,c,R,rad(-sec),rad(sec));g.closePath();g.fill();
+  // anneaux
+  g.strokeStyle=col('--line');g.fillStyle=col('--dim');g.font='12px system-ui';g.lineWidth=1;
+  const step=max<=1000?250:max<=2000?500:1000;
+  for(let r=step;r<=max;r+=step){g.beginPath();g.arc(c,c,r*s,0,7);g.stroke();g.fillText(r>=1000?(r/1000)+' m':r+' mm',c+4,c-r*s-4)}
+  g.beginPath();g.moveTo(c,c-R);g.lineTo(c,c+R);g.moveTo(c-R,c);g.lineTo(c+R,c);g.stroke();
+  // robot
+  g.fillStyle=col('--acc');g.beginPath();g.moveTo(c,c-12);g.lineTo(c-8,c+8);g.lineTo(c+8,c+8);g.closePath();g.fill();
+  if(!lpts){$('lstat').textContent='pas de données';return}
+  let near=0,nearA=0,n=0;
+  for(let a=0;a<360;a++){
+    const d=lpts[a];if(!d)continue;n++;
+    const ra=lrobot(a),rr=ra>180?ra-360:ra;
+    if(Math.abs(rr)<=sec&&(!near||d<near)){near=d;nearA=rr}
+    if(d>max)continue;
+    const x=c+Math.sin(ra*Math.PI/180)*d*s,y=c-Math.cos(ra*Math.PI/180)*d*s;
+    g.fillStyle=`hsl(${Math.min(d/max,1)*220},85%,58%)`;
+    g.fillRect(x-2.5,y-2.5,5,5);
+  }
+  if(near&&near<=max){
+    const x=c+Math.sin(nearA*Math.PI/180)*near*s,y=c-Math.cos(nearA*Math.PI/180)*near*s;
+    g.strokeStyle=col('--bad');g.lineWidth=2;g.beginPath();g.moveTo(c,c);g.lineTo(x,y);g.stroke();
+    g.beginPath();g.arc(x,y,8,0,7);g.stroke();
+  }
+  if(lmouse){
+    const dx=lmouse.x-c,dy=lmouse.y-c,d=Math.hypot(dx,dy)/s,a=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;
+    $('lhover').textContent=`curseur : ${Math.round(a>180?a-360:a)}° · ${(d/1000).toFixed(2)} m`;
+  }
+  const l=st.lidar||{};
+  $('lstat').innerHTML=`${l.ok?`${l.rps} tr/s · ${l.pts} pts`:'<span class="bad">lidar absent</span>'} · ${n} degrés mesurés · devant (±${sec}°) : `+
+    (near?`<b class="${near<300?'bad':near<700?'warn':'ok'}">${(near/1000).toFixed(2)} m</b> à ${nearA}°`:'libre');
+}
+$('lcv').onpointermove=e=>{const r=$('lcv').getBoundingClientRect(),k=$('lcv').width/r.width;lmouse={x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k};drawLidar()};
+$('lcv').onpointerleave=()=>{lmouse=null;$('lhover').innerHTML='&nbsp;'};
 
 connect();
 </script>

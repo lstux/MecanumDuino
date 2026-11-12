@@ -51,6 +51,7 @@ Trame (little endian) : `AA 55 | CT | LSN | FSA | LSA | CS | LSN × Si`
 Outils PC :
 - `tools/lidar_viewer.html` : vue temps réel dans Chrome/Chromium (Web Serial), secteur avant,
   rémanence, export CSV, relecture d'une capture brute.
+- Page web du robot, onglet Lidar : vue radar temps réel (`/api/lidar`), secteur avant.
 - `tools/lidar_ydlidar.py` : stats par tour, `--svg scan.svg`, `--raw capture.bin`.
 Branchement sur l'ESP32 : **TX du lidar → GPIO46** (UART0, réception seule), GND commun,
 lidar alimenté en 5 V. Vérifier que le TX du lidar sort du 3,3 V (sinon pont diviseur).
