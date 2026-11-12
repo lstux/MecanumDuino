@@ -8,6 +8,8 @@ Source de vérité : [`include/pins_config.h`](../include/pins_config.h).
 |----------|------|
 | ELRS RX / TX (UART1) | 16 / 17 |
 | VTX RX / TX (UART2) | 18 / 8 |
+| Lidar TX → RX ESP32 (UART0) | 46 |
+| Console / flash (USB natif, prise « USB ») | 19 / 20 |
 | I2C SDA / SCL | 45 / 0 |
 | LEDs RGB (WS2812) | 38 |
 | Batterie (ADC, pont diviseur ×6) | 9 |
@@ -50,13 +52,29 @@ Outils PC :
 - `tools/lidar_viewer.html` : vue temps réel dans Chrome/Chromium (Web Serial), secteur avant,
   rémanence, export CSV, relecture d'une capture brute.
 - `tools/lidar_ydlidar.py` : stats par tour, `--svg scan.svg`, `--raw capture.bin`.
-Branchement prévu sur l'ESP32 : à définir (UART libre, RX seul suffit).
+Branchement sur l'ESP32 : **TX du lidar → GPIO46** (UART0, réception seule), GND commun,
+lidar alimenté en 5 V. Vérifier que le TX du lidar sort du 3,3 V (sinon pont diviseur).
+L'UART0 est libre parce que la console passe par l'USB natif (`ARDUINO_USB_CDC_ON_BOOT=1`) :
+brancher le PC sur la prise « USB » de la carte, plus sur « UART ». GPIO44 (RX0 par défaut) reste
+reliée à la puce USB-série de la prise « UART » : ne pas l'utiliser pour le lidar.
+Le TX du lidar peut aussi aller en parallèle sur l'adaptateur USB-série du PC (visualiseur).
+
+Firmware : `src/lidar.cpp` (même décodeur, correction d'angle X2, minimum par degré sur le
+dernier tour), commande `lidar` du mode test, `GET /api/lidar` (360 distances en mm).
+
+## GPIO restants
+- **19 / 20** : USB natif (console), ne pas utiliser.
+- **43 / 44** : UART0 par défaut, reliées à la puce USB-série de la prise « UART » ; 43 utilisable
+  en entrée à la rigueur.
+- **35–37** : PSRAM octale, interdit. 22–34 : flash/PSRAM, non sorties.
+- Pour plus d'entrées/sorties : sorties 8–15 du PCA9685, expandeur I2C (MCP23017, PCF8574),
+  capteurs I2C (ToF VL53L0X, INA219).
 
 ## Points connus
 
 - **M3 tournait à la mise sous tension** : il était câblé sur GPIO19/20 (D-/D+ de
-  l'USB natif, actifs dès le boot). Déplacé sur 3 (ISET) et 39 (IN1) ; 19/20 sont
-  de nouveau libres pour l'USB. Conseillé : pull-down 10 kΩ sur chaque ISET pour
+  l'USB natif, actifs dès le boot). Déplacé sur 3 (ISET) et 39 (IN1) ; 19/20 servent
+  maintenant à la console USB. Conseillé : pull-down 10 kΩ sur chaque ISET pour
   garder les moteurs coupés pendant le boot.
 - **GPIO45 (SDA) est une broche de strapping** (tension VDD_SPI), mais sans risque
   sur cette carte : eFuses lues le 2026-11-06, `VDD_SPI_FORCE` = True et

@@ -15,7 +15,7 @@ Voir [docs/hardware.md](docs/hardware.md) pour le brochage et les points connus.
 ```sh
 pio run              # compile
 pio run -t upload    # flashe
-pio device monitor   # console série (115200)
+pio device monitor   # console série (prise « USB » de la carte = USB natif)
 ```
 
 ## Mode test
@@ -43,6 +43,7 @@ API (paramètres en formulaire ou en query string) :
 | Méthode | Route | Paramètres |
 |---------|-------|-----------|
 | GET  | `/api/status` | |
+| GET  | `/api/lidar` | 360 distances en mm (index = degré, 0 = pas de mesure) |
 | POST | `/api/arm` | `on=1` / `on=0` |
 | POST | `/api/drive` | `roll`, `pitch`, `yaw` de -1 à 1 (à répéter toutes les < 300 ms) |
 | POST | `/api/stop` | |

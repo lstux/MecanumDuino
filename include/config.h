@@ -51,3 +51,8 @@
   #define BATTERY_LOWVOLTAGE   10.8 // 3S LiPo low voltage (3.6V per cell)
   #define BATTERY_EMPTYVOLTAGE 10.2 // 3S LiPo empty voltage (3.4V per cell)
 #endif
+
+// Lidar YDLidar X2 (UART0, RX seul)
+#define LIDAR_BAUDRATE         115200
+#define LIDAR_ANGLE_CORRECTION 1   // correction d'angle des lidars a triangulation (doc YDLidar X2)
+#define LIDAR_FRONT_HALF_DEG   30  // secteur "devant" : +/- degres autour de 0

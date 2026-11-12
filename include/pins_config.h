@@ -8,6 +8,10 @@
 #define UART2_RX_PIN 18
 #define UART2_TX_PIN 8
 
+// Lidar : TX du lidar -> GPIO46 (UART0, reception seule). GPIO46 est une broche de strapping,
+// sans effet au boot tant que GPIO0 est a 1 : ok en entree.
+#define LIDAR_RX_PIN 46
+
 #define I2C_SDA_PIN 45
 #define I2C_SCL_PIN 0
 

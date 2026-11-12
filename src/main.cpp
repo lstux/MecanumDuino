@@ -12,6 +12,7 @@
 #include "test_mode.h"
 #include "control.h"
 #include "wifi_manager.h"
+#include "lidar.h"
 
 HardwareSerial SerialCRSF(1);
 AlfredoCRSF crsf;
@@ -42,6 +43,7 @@ void setup() {
   delay(200);
 
   SerialVTX.begin(VTX_BAUDRATE, SERIAL_8N1, UART2_RX_PIN, UART2_TX_PIN);
+  lidar_begin();
   leds_fill(63, 192, 127);
   delay(200);
 
@@ -61,6 +63,7 @@ void loop() {
   if (crsf.isLinkUp()) radio_seen = true;
   if (!radio_seen && !wifi_started() && millis() > WIFI_RADIO_WAIT_MS) wifi_start();
 
+  lidar_update();
   if (test_mode_update()) return;
 
   crsf.update();

@@ -11,6 +11,7 @@
 #include "servos.h"
 #include "telemetry.h"
 #include "wifi_manager.h"
+#include "lidar.h"
 
 extern AlfredoCRSF crsf;
 
@@ -45,6 +46,7 @@ static void cmd_help() {
     "  drive                sequence avant/arriere/lateral/rotation via le mixage mecanum (ROUES LEVEES)\n"
     "  stop                 arrete tous les moteurs\n"
     "  crsf                 voies radio en continu (une touche pour arreter)\n"
+    "  lidar                mesures lidar en continu (une touche pour arreter)\n"
     "  servo <0-15> <us>    impulsion servo en microsecondes\n"
     "  servo <0-15> off     coupe l'impulsion\n"
     "  leds                 teste le bandeau (rouge, vert, bleu, blanc)\n"
@@ -137,6 +139,22 @@ static void cmd_crsf() {
   }
 }
 
+static void cmd_lidar() {
+  Serial.println("Une touche pour arreter");
+  unsigned long last = 0;
+  while (!key_pressed()) {
+    lidar_update();
+    if (millis() - last < 500) continue;
+    last = millis();
+    if (!lidar_ok()) { Serial.printf("pas de trame (trames %lu, erreurs %lu)\n", lidar_frames(), lidar_errors()); continue; }
+    int a;
+    uint16_t d = lidar_nearest(0, LIDAR_FRONT_HALF_DEG, &a);
+    Serial.printf("%.1f tr/s %3d pts | 0:%5d 90:%5d 180:%5d 270:%5d mm | devant %5d mm a %3d | err %lu\n",
+                  lidar_rps(), lidar_points(), lidar_distance(0), lidar_distance(90), lidar_distance(180),
+                  lidar_distance(270), d, a, lidar_errors());
+  }
+}
+
 static void cmd_servo(int ch, const char *arg) {
   if (!servos_present()) { Serial.println("PCA9685 absent"); return; }
   if (ch < 0 || ch > 15) { Serial.println("sortie 0 a 15"); return; }
@@ -196,6 +214,7 @@ static void run_command(char *cmd) {
   else if (!strcmp(word, "drive")) cmd_drive();
   else if (!strcmp(word, "stop")) { mecanum_failsafe(); Serial.println("moteurs arretes"); }
   else if (!strcmp(word, "crsf")) cmd_crsf();
+  else if (!strcmp(word, "lidar")) cmd_lidar();
   else if (!strcmp(word, "servo") && arg2[0]) cmd_servo(atoi(arg1), arg2);
   else if (!strcmp(word, "leds")) cmd_leds();
   else if (!strcmp(word, "wifi")) {

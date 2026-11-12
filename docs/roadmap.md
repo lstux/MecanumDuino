@@ -61,5 +61,5 @@ Le VTX attend un « contrôleur de vol » qui parle MSP :
 - Trame CRSF « flight mode » (0x21) : afficher CONDUITE / BRAS / REPOS sur l'écran de la radio.
 
 ## 7. Lidar
-- Choisir un UART (RX seul), porter le décodeur de `tools/lidar_ydlidar.py` sur l'ESP32.
+- ~~Choisir un UART, porter le décodeur sur l'ESP32~~ : fait (GPIO46, UART0, `src/lidar.cpp`).
 - Usage : distance devant dans l'OSD, puis freinage automatique près d'un obstacle.

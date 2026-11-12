@@ -12,6 +12,7 @@
 #include "wifi_manager.h"
 #include "web_page.h"
 #include "test_mode.h"
+#include "lidar.h"
 
 extern AlfredoCRSF crsf;
 
@@ -57,6 +58,15 @@ static String status_json() {
   JsonArray enc = doc["enc"].to<JsonArray>();
   for (long v : c) enc.add(v);
   doc["pca"] = servos_present();
+  JsonObject lid = doc["lidar"].to<JsonObject>();
+  lid["ok"] = lidar_ok();
+  if (lidar_ok()) {
+    int a;
+    lid["rps"] = serialized(String(lidar_rps(), 1));
+    lid["pts"] = lidar_points();
+    lid["front"] = lidar_nearest(0, LIDAR_FRONT_HALF_DEG, &a);
+    lid["front_deg"] = a;
+  }
   JsonObject wifi = doc["wifi"].to<JsonObject>();
   wifi["mode"] = wifi_mode_name();
   wifi["ssid"] = wifi_current_ssid();
@@ -95,6 +105,15 @@ static void on_ws_event(AsyncWebSocket *, AsyncWebSocketClient *client, AwsEvent
 }
 
 static void setup_api() {
+  // 360 distances en mm (index = degre, 0 = pas de mesure) du dernier tour
+  server.on("/api/lidar", HTTP_GET, [](AsyncWebServerRequest *req) {
+    String out;
+    out.reserve(360 * 5 + 2);
+    out += '[';
+    for (int a = 0; a < 360; a++) { if (a) out += ','; out += lidar_distance(a); }
+    out += ']';
+    req->send(200, "application/json", out);
+  });
   server.on("/api/status", HTTP_GET, [](AsyncWebServerRequest *req) {
     req->send(200, "application/json", status_json());
   });
