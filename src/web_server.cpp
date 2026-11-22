@@ -6,6 +6,7 @@
 #include <AlfredoCRSF.h>
 #include "config.h"
 #include "control.h"
+#include "espnow_rx.h"
 #include "mecanum_wheels.h"
 #include "servos.h"
 #include "telemetry.h"
@@ -36,6 +37,7 @@ static void send_result(AsyncWebServerRequest *req, bool ok, const char *error =
 
 static const char *refusal() {
   if (crsf.isLinkUp()) return "radio ELRS active";
+  if (espnow_link_up()) return "telecommande ESP-NOW active";
   if (test_mode_active()) return "mode test actif";
   return "non arme";
 }
@@ -53,6 +55,10 @@ static String status_json() {
     elrs["lq"] = crsf.getLinkStatistics()->uplink_Link_quality;
     elrs["rssi"] = -(int)crsf.getLinkStatistics()->uplink_RSSI_1;
   }
+  JsonObject en = doc["espnow"].to<JsonObject>();
+  en["link"] = espnow_link_up();
+  if (espnow_link_up()) en["lq"] = espnow_lq();
+  en["peer"] = espnow_peer();
   long c[4];
   mecanum_counts(c);
   JsonArray enc = doc["enc"].to<JsonArray>();
@@ -137,7 +143,7 @@ static void setup_api() {
   server.on("/api/servo", HTTP_POST, [](AsyncWebServerRequest *req) {
     String us = param(req, "us");
     bool ok = control_web_servo(param(req, "ch").toInt(), us == "off" ? 0 : us.toInt());
-    send_result(req, ok, crsf.isLinkUp() ? "radio ELRS active" : "parametres invalides");
+    send_result(req, ok, control_radio_active() ? refusal() : "parametres invalides");
   });
 
   server.on("/api/wifi", HTTP_GET, [](AsyncWebServerRequest *req) {

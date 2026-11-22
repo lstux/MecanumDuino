@@ -1,4 +1,5 @@
 // Protocole ESP-NOW télécommande <-> MecanumDuino.
+// Partagé par les deux projets : controller/ (ESP-IDF) et le robot (Arduino, build_flags -Icommon).
 //
 // En-tête autonome (C pur, utilisable tel quel en C++ Arduino côté robot) : seul
 // <stdint.h> est nécessaire.

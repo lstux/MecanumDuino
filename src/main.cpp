@@ -13,6 +13,7 @@
 #include "control.h"
 #include "wifi_manager.h"
 #include "lidar.h"
+#include "espnow_rx.h"
 
 HardwareSerial SerialCRSF(1);
 AlfredoCRSF crsf;
@@ -39,6 +40,7 @@ void setup() {
   SerialCRSF.begin(CRSF_BAUDRATE, SERIAL_8N1, UART1_RX_PIN, UART1_TX_PIN);
   if (!SerialCRSF) while (1) Serial.println("Invalid crsfSerial configuration");
   crsf.begin(SerialCRSF);
+  espnow_begin();
   leds_fill(127, 127, 20);
   delay(200);
 
@@ -59,8 +61,9 @@ void loop() {
   static unsigned long s = millis();
   static bool radio_seen = false;
 
-  // Wi-Fi seulement si la radio ne s'est pas connectee peu apres le demarrage
-  if (crsf.isLinkUp()) radio_seen = true;
+  // Wi-Fi (web) seulement si aucune radio ne s'est connectee peu apres le demarrage :
+  // en client, il ferait changer de canal et couperait ESP-NOW
+  if (crsf.isLinkUp() || espnow_link_up()) radio_seen = true;
   if (!radio_seen && !wifi_started() && millis() > WIFI_RADIO_WAIT_MS) wifi_start();
 
   lidar_update();
@@ -69,7 +72,8 @@ void loop() {
   crsf.update();
   telemetry_update(crsf);
   control_update(crsf);
-  leds_animation(crsf.isLinkUp(), animation_mode);
+  espnow_update(control_armed());
+  leds_animation(crsf.isLinkUp() || espnow_link_up(), animation_mode);
 
   if (millis() - s >= 5000) {
     s = millis();

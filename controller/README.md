@@ -52,7 +52,7 @@ ne répond plus pendant 2 s.
 
 ### Protocole
 
-Défini dans [`src/espnow_proto.h`](src/espnow_proto.h), en-tête C autonome à inclure tel quel
+Défini dans [`common/espnow_proto.h`](../common/espnow_proto.h), en-tête C autonome à inclure tel quel
 côté robot (Arduino). Petit-boutiste, structures compactées, CRC8 DVB-S2 (celui de CRSF)
 sur tout le paquet sauf le dernier octet.
 
@@ -141,7 +141,7 @@ ESP-IDF 5.2 ou plus récent est nécessaire (nouveau pilote I2C).
 | `ui.c` | pages de l'écran |
 | `channels.c` | mixage des entrées en 16 voies CRSF, armement |
 | `espnow_link.c` | Wi-Fi + ESP-NOW : envoi 100 Hz, télémétrie, apprentissage de la MAC du robot |
-| `espnow_proto.h` | format des paquets, partagé avec le robot |
+| `../common/espnow_proto.h` | format des paquets, partagé avec le robot |
 
 Les tâches USB tournent sur le cœur 0. Les entrées locales, l'interface et l'envoi ESP-NOW
 sont sur le cœur 1.

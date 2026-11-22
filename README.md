@@ -3,7 +3,7 @@
 Robot sur châssis à roues mecanum, piloté comme un drone FPV :
 
 - **Contrôleur** : ESP32-S3 N16R8 (PlatformIO, framework Arduino)
-- **Radio** : récepteur ExpressLRS (protocole CRSF, UART1)
+- **Radio** : récepteur ExpressLRS (protocole CRSF, UART1), ou la télécommande DIY de `controller/` en ESP-NOW
 - **Vidéo** : VTX Walksnail Avatar Ascent Lite → lunettes Walksnail (UART2 pour l'OSD/MSP)
 - **Propulsion** : 4 moteurs DC à encodeurs, un pont en H par moteur
 - **À venir** : bras robot 6DOF + pan/tilt caméra sur PCA9685 (I2C), lidar série (protocole YDLidar, cf. docs)
@@ -28,6 +28,21 @@ de diagnostic s'ouvre (`help` pour la liste). Elle couvre batterie, scan I2C, en
 chaque moteur, le mixage mecanum (`drive`), les voies radio, les servos et les LEDs.
 `exit` pour revenir en mode normal.
 
+## Sources de commande
+
+Par priorité : **ELRS**, puis **ESP-NOW** (télécommande de `controller/`), puis **web**.
+
+- La source qui pilote garde la main tant qu'elle est armée et que son lien tient : une
+  source plus prioritaire qui apparaît ne la coupe pas en pleine conduite.
+- Sinon, la source vivante la plus prioritaire prend la main, **désarmée** : l'interrupteur
+  d'armement (voie 5) doit repasser bas puis haut. C'est aussi vrai au démarrage.
+- Lien perdu (ELRS, ou 200 ms sans trame ESP-NOW) : moteurs arrêtés, désarmement.
+- ESP-NOW transporte les mêmes 16 voies que CRSF : mêmes numéros de voie (`config.h`).
+  Le robot renvoie à la télécommande tension batterie, état armé et LQ.
+- ESP-NOW est actif dès le démarrage, sur le canal `ESPNOW_CHANNEL` (1), aussi utilisé par
+  le point d'accès. Si le robot se connecte à une box, il passe sur le canal de la box :
+  la télécommande devra être sur le même canal.
+
 ## Interface web
 
 Si la radio ELRS n'est pas connectée 5 s après le démarrage, le Wi-Fi s'active :
@@ -36,7 +51,7 @@ connexion au meilleur réseau mémorisé (5 max), sinon point d'accès
 (ou http://192.168.4.1 en point d'accès) : télécommande virtuelle, réseaux Wi-Fi,
 mise à jour du firmware.
 
-- La radio reste prioritaire : dès qu'elle est connectée, le web passe en lecture seule.
+- Une radio (ELRS ou ESP-NOW) reste prioritaire sur le web : dès qu'elle est connectée, le web passe en lecture seule.
 - Sans commande web pendant 300 ms, les moteurs s'arrêtent ; après 2 s, le robot est désarmé.
 - Mise à jour sans fil : depuis la page, ou `pio run -t upload --upload-port mecanum.local`
   (avec `upload_protocol = espota`).

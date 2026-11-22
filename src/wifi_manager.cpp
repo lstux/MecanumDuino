@@ -127,8 +127,9 @@ static void wifi_task(void *) {
     char suffix[5];
     snprintf(suffix, sizeof(suffix), "%02X%02X", mac[4], mac[5]);
     ap_ssid = String(WIFI_AP_SSID_PREFIX) + suffix;
-    WiFi.mode(WIFI_AP);
-    WiFi.softAP(ap_ssid.c_str(), WIFI_AP_PASSWORD);
+    // AP + STA : l'interface STA reste active pour ESP-NOW, sur le canal de l'AP
+    WiFi.mode(WIFI_AP_STA);
+    WiFi.softAP(ap_ssid.c_str(), WIFI_AP_PASSWORD, ESPNOW_CHANNEL);
     mode_name = "ap";
     Serial.printf("Wi-Fi : point d'acces %s (mot de passe %s), http://%s\n",
                   ap_ssid.c_str(), WIFI_AP_PASSWORD, WiFi.softAPIP().toString().c_str());
