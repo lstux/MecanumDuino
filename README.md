@@ -10,6 +10,9 @@ Robot sur châssis à roues mecanum, piloté comme un drone FPV :
 
 Voir [docs/hardware.md](docs/hardware.md) pour le brochage et les points connus.
 
+Le dossier [`controller/`](controller/README.md) contient une télécommande DIY (projet
+PlatformIO séparé, ESP32-S3 + joystick USB), prévue pour piloter le robot en ESP-NOW ou via un module ELRS.
+
 ## Compilation
 
 ```sh

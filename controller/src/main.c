@@ -1,0 +1,34 @@
+// Télécommande multiprotocole — étape 1 :
+// lecture d'un joystick USB (USB hôte), des entrées locales et affichage sur OLED SH1106.
+#include "esp_log.h"
+#include "driver/i2c_master.h"
+#include "pins.h"
+#include "oled.h"
+#include "joystick.h"
+#include "local_inputs.h"
+#include "ui.h"
+
+static const char *TAG = "main";
+
+void app_main(void)
+{
+    i2c_master_bus_config_t bus_cfg = {
+        .i2c_port = I2C_NUM_0,
+        .sda_io_num = PIN_I2C_SDA,
+        .scl_io_num = PIN_I2C_SCL,
+        .clk_source = I2C_CLK_SRC_DEFAULT,
+        .glitch_ignore_cnt = 7,
+        .flags.enable_internal_pullup = true,   // les modules OLED ont souvent déjà des pull-up
+    };
+    i2c_master_bus_handle_t bus;
+    ESP_ERROR_CHECK(i2c_new_master_bus(&bus_cfg, &bus));
+
+    if (oled_init(bus) != ESP_OK) ESP_LOGE(TAG, "Écran absent : on continue sans");
+    oled_text(0, 0, "Telecommande");
+    oled_text(0, 12, "Demarrage...");
+    oled_flush();
+
+    local_inputs_start(bus);
+    joy_usb_start();
+    ui_start();
+}
