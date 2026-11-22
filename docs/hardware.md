@@ -1,40 +1,60 @@
 # Matériel
 
-## Brochage actuel (carte proto)
+## Brochage (carte V2)
 
-Source de vérité : [`include/pins_config.h`](../include/pins_config.h).
+Source de vérité : [`include/pins_config.h`](../include/pins_config.h). Plan de la carte :
+ProtoBoardDesigner, circuit « 4x4 Rover S3 DevKit N16R8 ».
 
 | Fonction | GPIO |
 |----------|------|
-| ELRS RX / TX (UART1) | 16 / 17 |
-| VTX RX / TX (UART2) | 18 / 8 |
-| Lidar TX → RX ESP32 (UART0) | 46 |
+| ELRS : TX ESP32 → RX récepteur / RX ESP32 ← TX récepteur (UART1) | 43 / 44 |
+| VTX RX / TX (UART2) | 40 / 39 |
+| Lidar TX → RX ESP32 (UART0) | 48 |
 | Console / flash (USB natif, prise « USB ») | 19 / 20 |
-| I2C SDA / SCL | 45 / 0 |
+| I2C SDA / SCL | 21 / 47 |
 | LEDs RGB (WS2812) | 38 |
-| Batterie (ADC, pont diviseur ×6) | 9 |
+| Servos caméra pan / tilt (LEDC 50 Hz) | 2 / 42 |
+| Batterie (ADC, pont 100 kΩ / 22 kΩ, ×5,545) | 1 |
+| Libres | 14, 41 (et 0, 45 : strapping) |
 
-| Moteur | ISET (PWM) | IN1 | IN2 | Enc A | Enc B |
-|--------|-----------|-----|-----|-------|-------|
-| M1 | 4  | 5  | 6  | 7  | 15 |
-| M2 | 14 | 13 | 12 | 11 | 10 |
-| M3 | 3  | 39 | 21 | 47 | 48 |
-| M4 | 1  | 2  | 42 | 41 | 40 |
+| Moteur | IN1 | IN2 | Enc A | Enc B |
+|--------|-----|-----|-------|-------|
+| M1 | 4  | 5  | 6  | 7  |
+| M2 | 13 | 12 | 11 | 10 |
+| M3 | 9  | 46 | 3  | 8  |
+| M4 | 15 | 16 | 17 | 18 |
 
-## PCA9685 (I2C 0x40, SDA 45 / SCL 0)
+Alimentations : 5 V (BEC) pour lidar, ELRS, VTX, WS2812 et servos caméra ; 3,3 V de la DevKit
+pour les cartes moteur (VCC) et l'I2C ; masses communes.
+
+## Cartes moteur : WeAct « Brush Motor Driver V1 » (AT8236)
+
+- Moteur : VM/COM sur la batterie 3S (carte 5,5–26 V).
+- Connecteur de commande : VCC = niveau logique, **3,3 V** (les signaux d'encodeur CHA/CHB sortent
+  alors en 3,3 V). IN1/IN2 ont un tirage interne vers la masse (~100 kΩ) : moteurs arrêtés au boot.
+- **ISET** = consigne de courant (VREF de l'AT8236), tirée à VCC sur la carte : non reliée,
+  limite ≈ VREF / (10 × 0,1 Ω) ≈ 3,3 A.
+- Firmware : PWM 20 kHz sur IN1/IN2 par le MCPWM (`lib/ESPDCMotor`), décroissance lente
+  (un côté à 1, l'autre en PWM), arrêt = IN1 = IN2 = 0. Si les deux restent à 0 plus de ~1 ms,
+  l'AT8236 se met en veille (réveil ~1 ms) : sans effet en marche, le PWM ne reste jamais à 0.
+- En V1, la vitesse passait en PWM sur ISET (en fait une limite de courant) : `MOTOR_MAXSPEED`
+  est désormais un rapport cyclique (128 = 50 %).
+
+## PCA9685 (I2C 0x40, SDA 21 / SCL 47)
 
 | Sortie | Servo |
 |--------|-------|
 | 0 à 5 | articulations 1 à 6 du bras |
-| 6 | caméra pan |
-| 7 | caméra tilt |
+| 8–15 | libres |
+
+Servos caméra : numéros 6 (pan) et 7 (tilt) dans l'API `servos.h`, mais sur des **GPIO directes**
+(2 et 42, LEDC 50 Hz) : ils marchent même sans PCA9685.
 
 Code : `include/servos.h`, `src/servos.cpp` (pilote direct, 50 Hz, impulsions bornées à
 500–2500 µs par défaut, à affiner par servo avec `servo_set_limits`). Au démarrage aucun
 servo n'est commandé : pas d'impulsion tant qu'on n'appelle pas `servo_write_*`.
 Alimenter le VCC du module en 3,3 V (logique I2C) et V+ avec l'alimentation servos dédiée.
 
-Driver moteur : modèle à identifier (plus de L298N sur ce montage).
 
 ## Lidar
 
@@ -53,39 +73,40 @@ Outils PC :
   rémanence, export CSV, relecture d'une capture brute.
 - Page web du robot, onglet Lidar : vue radar temps réel (`/api/lidar`), secteur avant.
 - `tools/lidar_ydlidar.py` : stats par tour, `--svg scan.svg`, `--raw capture.bin`.
-Branchement sur l'ESP32 : **TX du lidar → GPIO46** (UART0, réception seule), GND commun,
+Branchement sur l'ESP32 : **TX du lidar → GPIO48** (UART0, réception seule), GND commun,
 lidar alimenté en 5 V. Vérifier que le TX du lidar sort du 3,3 V (sinon pont diviseur).
 L'UART0 est libre parce que la console passe par l'USB natif (`ARDUINO_USB_CDC_ON_BOOT=1`) :
-brancher le PC sur la prise « USB » de la carte, plus sur « UART ». GPIO44 (RX0 par défaut) reste
-reliée à la puce USB-série de la prise « UART » : ne pas l'utiliser pour le lidar.
+brancher le PC sur la prise « USB » de la carte, plus sur « UART ». Selon la révision de la
+DevKit, la LED RGB intégrée est sur GPIO48 : elle peut clignoter avec les données du lidar.
 Le TX du lidar peut aussi aller en parallèle sur l'adaptateur USB-série du PC (visualiseur).
 
 Firmware : `src/lidar.cpp` (même décodeur, correction d'angle X2, minimum par degré sur le
 dernier tour), commande `lidar` du mode test, `GET /api/lidar` (360 distances en mm).
 
 ## GPIO restants
+- **14, 41** : libres. **0, 45** : strapping (0 = bouton BOOT), à éviter.
 - **19 / 20** : USB natif (console), ne pas utiliser.
-- **43 / 44** : UART0 par défaut, reliées à la puce USB-série de la prise « UART » ; 43 utilisable
-  en entrée à la rigueur.
 - **35–37** : PSRAM octale, interdit. 22–34 : flash/PSRAM, non sorties.
 - Pour plus d'entrées/sorties : sorties 8–15 du PCA9685, expandeur I2C (MCP23017, PCF8574),
   capteurs I2C (ToF VL53L0X, INA219).
 
 ## Points connus
 
-- **M3 tournait à la mise sous tension** : il était câblé sur GPIO19/20 (D-/D+ de
-  l'USB natif, actifs dès le boot). Déplacé sur 3 (ISET) et 39 (IN1) ; 19/20 servent
-  maintenant à la console USB. Conseillé : pull-down 10 kΩ sur chaque ISET pour
-  garder les moteurs coupés pendant le boot.
-- **GPIO45 (SDA) est une broche de strapping** (tension VDD_SPI), mais sans risque
-  sur cette carte : eFuses lues le 2026-11-06, `VDD_SPI_FORCE` = True et
-  `VDD_SPI_TIEH` = 3,3 V, donc la tension de la flash est forcée à 3,3 V et le niveau
-  de GPIO45 au boot est ignoré. Un pull-up I2C (PCA9685) ne peut pas bloquer le boot.
-  À refaire si la carte est remplacée.
-- **GPIO0 (SCL) et GPIO3 (M3 ISET) sont des broches de strapping** sans effet ici
-  (pull-up OK sur GPIO0 ; `STRAP_JTAG_SEL` = False, donc GPIO3 est libre).
+- **ELRS sur 43/44** : ces broches sont aussi reliées à la puce USB-série de la prise « UART ».
+  Sur 44, la sortie de cette puce fait face au TX du récepteur. À tester **prise « UART »
+  débranchée** (commande `crsf` du mode test). En cas de souci : passer l'ELRS sur 14/41
+  (changer `UART1_RX_PIN` / `UART1_TX_PIN`). Au démarrage, la ROM envoie ses messages sur 43
+  (RX du récepteur) : sans conséquence. Le firmware configure le lidar (UART0) avant l'ELRS
+  pour que l'UART1 garde bien la sortie 43.
+- **Broches de strapping utilisées** : 3 (enc A de M3) et 46 (IN2 de M3) sont lues au reset
+  mais sans effet ici (46 ne compte qu'avec le bouton BOOT, 3 seulement si l'eFuse JTAG est
+  programmée : `STRAP_JTAG_SEL` = False). 45 et 0 ne sont plus utilisées.
+- **Moteurs au boot** : les entrées IN1/IN2 de l'AT8236 sont tirées à 0 (~100 kΩ) et le firmware
+  les met à 0 en tout premier (`mecanum_begin()`) : pas de démarrage intempestif.
+- **Sens des moteurs et encodeurs** : repris de la V1, à revérifier (`motor n v`, `enc`).
+- **Batterie** : coefficient théorique 5,545 (122/22) ; lecture via `analogReadMilliVolts`
+  (étalonnage d'usine de l'ADC). Ajuster `BATTERY_COEFFICIENT` au multimètre.
 - **GPIO35–37 sont réservés à la PSRAM octale** sur un N16R8 : ne pas les utiliser.
-  Le pan/tilt caméra passera par le PCA9685.
 
 ![Principe des roues mecanum](Mecanum_wheel_control_principle.png)
 

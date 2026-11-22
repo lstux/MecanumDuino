@@ -2,7 +2,8 @@
 #include <Arduino.h>
 #include "config.h"
 
-// Sorties du PCA9685
+// Numeros de servo : 0..5 = sorties du PCA9685 (bras) ; 6/7 = camera, sur GPIO directes
+// (CAM_PAN_PIN / CAM_TILT_PIN, cf. pins_config.h), disponibles meme sans PCA9685.
 #define SERVO_ARM_1    0
 #define SERVO_ARM_2    1
 #define SERVO_ARM_3    2
@@ -13,7 +14,8 @@
 #define SERVO_CAM_TILT 7
 #define SERVO_COUNT    8
 
-// Wire doit deja etre initialise (Wire.begin). Retourne false si le PCA9685 ne repond pas.
+// Wire doit deja etre initialise (Wire.begin). Retourne false si le PCA9685 ne repond pas
+// (les servos camera fonctionnent quand meme).
 // Aucun servo n'est commande : les sorties restent sans impulsion tant qu'on n'appelle pas servo_write_us().
 bool servos_begin();
 bool servos_present();

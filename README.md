@@ -6,7 +6,7 @@ Robot sur châssis à roues mecanum, piloté comme un drone FPV :
 - **Radio** : récepteur ExpressLRS (protocole CRSF, UART1)
 - **Vidéo** : VTX Walksnail Avatar Ascent Lite → lunettes Walksnail (UART2 pour l'OSD/MSP)
 - **Propulsion** : 4 moteurs DC à encodeurs, un pont en H par moteur
-- **À venir** : bras robot 6DOF + pan/tilt caméra sur PCA9685 (I2C), lidar série (protocole YDLidar, cf. docs)
+- **À venir** : bras robot 6DOF sur PCA9685 (I2C), pan/tilt caméra sur GPIO, lidar série (protocole YDLidar, cf. docs)
 
 Voir [docs/hardware.md](docs/hardware.md) pour le brochage et les points connus.
 

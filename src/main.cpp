@@ -36,6 +36,9 @@ void setup() {
   leds_fill(255, 63, 20);
   delay(200);
 
+  // Lidar (UART0) avant l'ELRS : le TX de l'UART0 est sur 43 au demarrage (messages de boot) ;
+  // en configurant l'UART1 ensuite, c'est bien lui qui garde la broche 43.
+  lidar_begin();
   SerialCRSF.begin(CRSF_BAUDRATE, SERIAL_8N1, UART1_RX_PIN, UART1_TX_PIN);
   if (!SerialCRSF) while (1) Serial.println("Invalid crsfSerial configuration");
   crsf.begin(SerialCRSF);
@@ -43,7 +46,6 @@ void setup() {
   delay(200);
 
   SerialVTX.begin(VTX_BAUDRATE, SERIAL_8N1, UART2_RX_PIN, UART2_TX_PIN);
-  lidar_begin();
   leds_fill(63, 192, 127);
   delay(200);
 
