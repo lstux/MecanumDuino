@@ -70,6 +70,9 @@ static void inputs_task(void *arg)
                     stable_cnt[i] = 0;
                     if (raw) {
                         uint8_t id = i;
+                        taskENTER_CRITICAL(&s_lock);
+                        s_state.presses[i]++;
+                        taskEXIT_CRITICAL(&s_lock);
                         xQueueSend(s_press_queue, &id, 0);
                     }
                 }

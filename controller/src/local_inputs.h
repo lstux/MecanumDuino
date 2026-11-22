@@ -20,6 +20,8 @@ typedef struct {
     uint16_t pot[N_POTS];        // 0..4095
     bool     ads_present;
     int16_t  ads[N_ADS_CH];      // brut ADS1115, gain ±4,096 V : 3,3 V ≈ 26400
+    uint8_t  presses[BTN_COUNT]; // compteur d'appuis (déborde à 255 -> 0), pour détecter
+                                 // les appuis sans consommer la file de l'interface
 } local_state_t;
 
 void local_inputs_start(i2c_master_bus_handle_t bus);

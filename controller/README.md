@@ -15,13 +15,71 @@ USB hôte HID d'Espressif n'existe qu'en ESP-IDF).
 - **Croix 5 directions** (haut, bas, gauche, droite, OK) et 4 boutons auxiliaires, avec anti-rebond.
 - **2 potentiomètres** sur l'ADC interne.
 - **ADS1115** (détecté automatiquement) : 4 voies pour les manches de radio.
-- **Écran OLED 1,3" SH1106** 128×64 en I2C, 3 pages qu'on parcourt avec GAUCHE / DROITE :
-  1. joystick USB : deux repères X/Y, barres pour les axes en plus, chapeau, grille des boutons ;
-  2. entrées locales : potentiomètres, ADS1115, croix, boutons auxiliaires ;
-  3. infos : nom, VID:PID, nombre d'axes et de boutons, rapports/s.
+- **Écran OLED 1,3" SH1106** 128×64 en I2C, des pages qu'on parcourt avec GAUCHE / DROITE :
+  1. radio (voir étape 2) ;
+  2. joystick USB : deux repères X/Y, barres pour les axes en plus, chapeau, grille des boutons ;
+  3. entrées locales : potentiomètres, ADS1115, croix, boutons auxiliaires ;
+  4. infos : nom, VID:PID, nombre d'axes et de boutons, rapports/s.
 
 Au branchement du joystick, la console série (prise « COM ») affiche son descripteur HID
 en hexadécimal et la position de chaque axe. Pratique pour vérifier ce que le manche annonce.
+
+## Étape 2 : sortie ESP-NOW
+
+Les entrées sont mixées en **16 voies au format CRSF** (172…1811, centre 992) et envoyées
+au robot en ESP-NOW à **100 Hz**. Une nouvelle page **RADIO** (la première) montre l'état
+du lien, l'armement, les voies 1 à 8 et la télémétrie du robot (batterie, LQ, RSSI).
+
+### Voies par défaut (AETR)
+
+| Voie | Source |
+|---|---|
+| 1 roll | axe USB 1, sinon ADS1115 A0 |
+| 2 pitch | axe USB 2 (inversé), sinon A1 |
+| 3 gaz | axe USB 3 (inversé), sinon A2 ; minimum si aucune source |
+| 4 lacet | axe USB 4, sinon A3 |
+| 5 armement | bascule à chaque appui sur **AUX1** |
+| 6 à 9 | boutons 1 à 4 du joystick, sinon AUX2, AUX3, AUX4, OK (momentanés) |
+| 10, 11 | potentiomètres 1 et 2 |
+| 12 à 16 | boutons 5 à 9 du joystick, sinon centre |
+
+La table est dans `channels.c` (`g_ch_map` : source, numéro, inversion), prête pour un menu.
+Calibration des manches ADS1115 : constantes `ADS_CAL_*` du même fichier.
+
+**Armement** : refusé si les gaz dépassent 10 % ou s'il n'y a aucune source pour les manches
+(ni joystick, ni ADS1115). Désarmement automatique si cette source disparaît, ou si le robot
+ne répond plus pendant 2 s.
+
+### Protocole
+
+Défini dans [`src/espnow_proto.h`](src/espnow_proto.h), en-tête C autonome à inclure tel quel
+côté robot (Arduino). Petit-boutiste, structures compactées, CRC8 DVB-S2 (celui de CRSF)
+sur tout le paquet sauf le dernier octet.
+
+En-tête commun (10 octets) :
+
+| Offset | Taille | Champ |
+|---|---|---|
+| 0 | 2 | magic `0x4D44` |
+| 2 | 1 | version (1) |
+| 3 | 1 | type : 1 = RC, 2 = télémétrie |
+| 4 | 4 | bind_id = FNV-1a 32 bits de `ESPNOW_BIND_PHRASE` (« mecanumduino » → `0xD48857F6`) |
+| 8 | 2 | numéro de séquence |
+
+Paquet RC, télécommande → robot (44 octets) : en-tête, puis 16 voies `uint16` (offset 10 à 41),
+drapeaux (offset 42 : bit 0 = armé, bit 1 = failsafe télécommande), CRC (offset 43).
+
+Télémétrie, robot → télécommande (17 octets) : en-tête, puis tension en mV `uint16` (10),
+pourcentage (12), RSSI réservé (13, rempli à la réception), drapeaux (14 : bit 0 = robot armé),
+LQ en % de trames reçues sur la dernière seconde (15), CRC (16).
+
+Déroulement :
+- Wi-Fi en STA sans connexion, canal fixe `ESPNOW_CHANNEL` (1), le même des deux côtés.
+- La télécommande émet en broadcast tant que le robot n'a pas répondu. Elle retient la MAC
+  de la première télémétrie valide et passe en unicast (accusés de réception et réémissions).
+  Sans télémétrie pendant 2 s, elle repasse en broadcast.
+- Le robot ignore toute trame dont le bind_id ne correspond pas. Il passe en failsafe
+  (moteurs coupés, désarmé) après 200 ms sans trame RC valide.
 
 ## Câblage (ESP32-S3 DevKitC-1 N16R8)
 
@@ -81,16 +139,17 @@ ESP-IDF 5.2 ou plus récent est nécessaire (nouveau pilote I2C).
 | `local_inputs.c` | boutons (anti-rebond), potentiomètres, ADS1115 — scrutation toutes les 2 ms |
 | `oled.c` | pilote SH1106/SSD1306 et dessin (texte 5×7, rectangles, barres) |
 | `ui.c` | pages de l'écran |
+| `channels.c` | mixage des entrées en 16 voies CRSF, armement |
+| `espnow_link.c` | Wi-Fi + ESP-NOW : envoi 100 Hz, télémétrie, apprentissage de la MAC du robot |
+| `espnow_proto.h` | format des paquets, partagé avec le robot |
 
-Les tâches USB tournent sur le cœur 0. Les entrées locales et l'interface sont sur le cœur 1,
-qui accueillera aussi les sorties radio.
+Les tâches USB tournent sur le cœur 0. Les entrées locales, l'interface et l'envoi ESP-NOW
+sont sur le cœur 1.
 
 ## Suite prévue
 
-1. **Mixage** : 16 voies au format CRSF (172…1811), choix de la source de chaque voie
-   (axe USB, manche ADS1115, potentiomètre, bouton), inversion, trims, courbes. Le tout réglable
-   dans un menu sur l'OLED (croix + OK) et enregistré en NVS.
-2. **ESP-NOW** : envoi des 16 voies à MecanumDuino (appairage par adresse MAC, failsafe
-   côté robot si plus de trame), retour de télémétrie (batterie).
+1. **Côté robot** : réception ESP-NOW dans MecanumDuino, télémétrie batterie.
+2. **Menu** sur l'OLED (croix + OK) : source et inversion de chaque voie, calibration,
+   trims, canal et phrase d'appairage, le tout enregistré en NVS.
 3. **Sortie CRSF** vers un module ELRS.
 4. **nRF24L01**.

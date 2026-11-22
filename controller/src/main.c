@@ -1,5 +1,5 @@
-// Télécommande multiprotocole — étape 1 :
-// lecture d'un joystick USB (USB hôte), des entrées locales et affichage sur OLED SH1106.
+// Télécommande multiprotocole :
+// joystick USB (USB hôte) + entrées locales -> 16 voies -> ESP-NOW, affichage sur OLED SH1106.
 #include "esp_log.h"
 #include "driver/i2c_master.h"
 #include "pins.h"
@@ -7,6 +7,7 @@
 #include "joystick.h"
 #include "local_inputs.h"
 #include "ui.h"
+#include "espnow_link.h"
 
 static const char *TAG = "main";
 
@@ -30,5 +31,6 @@ void app_main(void)
 
     local_inputs_start(bus);
     joy_usb_start();
+    espnow_link_start();
     ui_start();
 }

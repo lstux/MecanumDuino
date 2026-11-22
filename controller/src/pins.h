@@ -42,3 +42,9 @@
 // nRF24L01 (SPI2) : SCK 12, MOSI 11, MISO 13, CSN 10, CE 14
 // Sortie CRSF vers module ELRS (UART1, un seul fil, half-duplex) : 39
 // Buzzer : 42
+
+// --- Liaison ESP-NOW vers MecanumDuino ---
+// Canal Wi-Fi fixe, identique côté robot.
+#define ESPNOW_CHANNEL       1
+// Phrase d'appairage : son hash FNV-1a donne le bind_id, il doit être le même côté robot.
+#define ESPNOW_BIND_PHRASE   "mecanumduino"

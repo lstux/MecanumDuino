@@ -1,7 +1,8 @@
 // Interface sur l'OLED : pages navigables avec GAUCHE / DROITE.
-//   0. Joystick USB : axes, chapeau, boutons
-//   1. Entrées locales : potentiomètres, ADS1115, croix et boutons auxiliaires
-//   2. Infos : identifiant USB, nombre d'axes et de boutons, rapports/s
+//   0. Radio : lien ESP-NOW, armement, voies 1 à 8, télémétrie du robot
+//   1. Joystick USB : axes, chapeau, boutons
+//   2. Entrées locales : potentiomètres, ADS1115, croix et boutons auxiliaires
+//   3. Infos : identifiant USB, nombre d'axes et de boutons, rapports/s
 #include <stdio.h>
 #include <stdlib.h>
 #include "freertos/FreeRTOS.h"
@@ -9,9 +10,11 @@
 #include "oled.h"
 #include "joystick.h"
 #include "local_inputs.h"
+#include "espnow_link.h"
 #include "ui.h"
 
-#define N_PAGES 3
+#define N_PAGES 4
+#define TLM_FRESH_MS 1000   // télémétrie considérée comme à jour
 #define FRAME_MS 40      // 25 images/s
 
 // Repère 2D : (ax, ay) dans -1000..1000, Y vers le haut
@@ -133,6 +136,42 @@ static void page_local(const local_state_t *l)
     }
 }
 
+static void page_radio(const espnow_status_t *r)
+{
+    char buf[24];
+    oled_text(0, 0, "RADIO");
+    if (r->linked) {
+        snprintf(buf, sizeof(buf), "lie %02X%02X%02X", r->peer[3], r->peer[4], r->peer[5]);
+        oled_text(36, 0, buf);
+    } else {
+        oled_text(36, 0, "cherche");
+    }
+
+    if (r->rc_flags & ESPNOW_RC_ARMED) oled_text_inv(110, 0, "ARM");
+    else if (r->rc_flags & ESPNOW_RC_FAILSAFE) oled_text(110, 0, "FS");
+
+    // Voies 1 à 8 en barres horizontales, deux colonnes
+    for (int i = 0; i < 8; i++) {
+        int x = (i / 4) * 64, y = 10 + (i % 4) * 9;
+        snprintf(buf, sizeof(buf), "%d", i + 1);
+        oled_text(x, y, buf);
+        draw_hbar(x + 8, y, 52, 7, r->ch[i] - CRSF_CH_MIN, CRSF_CH_MAX - CRSF_CH_MIN);
+        oled_vline(x + 8 + 26, y - 1, 9);           // repère du centre
+    }
+
+    if (r->tlm_valid && r->tlm_age_ms < TLM_FRESH_MS) {
+        snprintf(buf, sizeof(buf), "%u.%02uV %u%%", r->vbat_mv / 1000, (r->vbat_mv % 1000) / 10, r->vbat_pct);
+        oled_text(0, 47, buf);
+        snprintf(buf, sizeof(buf), "LQ%u %ddB", r->lq, r->rssi);
+        oled_text(0, 56, buf);
+        if (r->robot_flags & ESPNOW_TLM_ARMED) oled_text(92, 47, "R:ARM");
+    } else {
+        oled_text(0, 47, "Pas de telemetrie");
+        snprintf(buf, sizeof(buf), "tx %lu err %lu", (unsigned long)r->sent, (unsigned long)r->send_fail);
+        oled_text(0, 56, buf);
+    }
+}
+
 static void page_info(const joy_state_t *j, uint32_t rate)
 {
     char buf[24];
@@ -157,6 +196,7 @@ static void ui_task(void *arg)
     int page = 0;
     joy_state_t j;
     local_state_t l;
+    espnow_status_t r;
     uint32_t last_reports = 0, rate = 0;
     TickType_t last_rate = xTaskGetTickCount();
 
@@ -170,6 +210,7 @@ static void ui_task(void *arg)
 
         joy_get(&j);
         local_inputs_get(&l);
+        espnow_link_get(&r);
 
         TickType_t now = xTaskGetTickCount();
         if (now - last_rate >= pdMS_TO_TICKS(1000)) {
@@ -180,9 +221,10 @@ static void ui_task(void *arg)
 
         oled_clear();
         switch (page) {
-        case 0: page_joystick(&j); break;
-        case 1: page_local(&l); break;
-        case 2: page_info(&j, rate); break;
+        case 0: page_radio(&r); break;
+        case 1: page_joystick(&j); break;
+        case 2: page_local(&l); break;
+        case 3: page_info(&j, rate); break;
         }
         // Indicateur de page en bas à droite
         for (int i = 0; i < N_PAGES; i++) oled_fill(OLED_W - 4 * (N_PAGES - i), OLED_H - 1, 2, 1, i == page);
