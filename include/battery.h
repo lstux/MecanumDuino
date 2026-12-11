@@ -4,5 +4,6 @@
 #include "pins_config.h"
 
 inline float battery_voltage() {
-  return ((float)analogRead(BATTERY_PIN) / 4095.0) * 3.3 * BATTERY_COEFFICIENT;
+  // analogReadMilliVolts : lecture corrigee par l'etalonnage d'usine de l'ADC (plus juste que brut x 3,3 / 4095)
+  return analogReadMilliVolts(BATTERY_PIN) / 1000.0f * BATTERY_COEFFICIENT;
 }
