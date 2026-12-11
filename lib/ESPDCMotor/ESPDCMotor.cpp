@@ -1,6 +1,9 @@
 #include "ESPDCMotor.h"
 
 #define ESPDCMOTOR_RES_HZ 10000000  // 10 MHz : 500 ticks par periode a 20 kHz
+// ESP32-S3 : 2 groupes MCPWM de 3 timers (les macros SOC_MCPWM_* ne sont plus publiques en IDF 6)
+#define ESPDCMOTOR_GROUPS 2
+#define ESPDCMOTOR_TIMERS_PER_GROUP 3
 
 static uint8_t mcpwm_used = 0;  // places MCPWM deja attribuees (groupe = n / 3)
 
@@ -45,8 +48,8 @@ bool ESPDCMotor::begin() {
     this->stop();
     return true;
   }
-  if (mcpwm_used >= SOC_MCPWM_GROUPS * SOC_MCPWM_TIMERS_PER_GROUP) return false;
-  int group = mcpwm_used / SOC_MCPWM_TIMERS_PER_GROUP;
+  if (mcpwm_used >= ESPDCMOTOR_GROUPS * ESPDCMOTOR_TIMERS_PER_GROUP) return false;
+  int group = mcpwm_used / ESPDCMOTOR_TIMERS_PER_GROUP;
 
   mcpwm_timer_config_t tcfg = {};
   tcfg.group_id = group;
