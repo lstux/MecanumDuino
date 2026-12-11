@@ -1,0 +1,73 @@
+name: Firmware (compilation)
+
+on:
+  push:
+    paths:
+      - "src/**"
+      - "include/**"
+      - "lib/**"
+      - "common/**"
+      - "controller/**"
+      - "platformio.ini"
+      - ".github/workflows/firmware.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "include/**"
+      - "lib/**"
+      - "common/**"
+      - "controller/**"
+      - "platformio.ini"
+      - ".github/workflows/firmware.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: robot
+            dir: .
+          - name: controller
+            dir: controller
+    env:
+      BUILD: ${{ matrix.dir }}/.pio/build/esp32-s3-devkitc-1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Projet présent ?
+        id: present
+        run: |
+          if [ -f "${{ matrix.dir }}/platformio.ini" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::${{ matrix.dir }}/platformio.ini absent : ${{ matrix.name }} ignoré"; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-python@v5
+        if: steps.present.outputs.ok == 'true'
+        with:
+          python-version: "3.x"
+      - uses: actions/cache@v4
+        if: steps.present.outputs.ok == 'true'
+        with:
+          path: ~/.platformio
+          key: pio-${{ matrix.name }}-${{ hashFiles(format('{0}/platformio.ini', matrix.dir)) }}
+          restore-keys: pio-${{ matrix.name }}-
+      - name: Installe PlatformIO
+        if: steps.present.outputs.ok == 'true'
+        run: python -m pip install --upgrade platformio
+      - name: Compile
+        if: steps.present.outputs.ok == 'true'
+        run: pio run -d ${{ matrix.dir }} -e esp32-s3-devkitc-1
+      - name: Tailles
+        if: steps.present.outputs.ok == 'true'
+        run: ls -l $BUILD/*.bin
+      - uses: actions/upload-artifact@v4
+        if: steps.present.outputs.ok == 'true'
+        with:
+          name: firmware-${{ matrix.name }}
+          path: |
+            ${{ env.BUILD }}/firmware.bin
+            ${{ env.BUILD }}/partitions.bin
+            ${{ env.BUILD }}/bootloader.bin

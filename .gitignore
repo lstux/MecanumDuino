@@ -7,3 +7,6 @@
 
 # Code mis de côté, non versionné
 _attic/
+
+# Site GitHub Pages (tools/build_site.sh)
+_site/

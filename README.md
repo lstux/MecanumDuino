@@ -10,6 +10,10 @@ Robot sur châssis à roues mecanum, piloté comme un drone FPV :
 
 Voir [docs/hardware.md](docs/hardware.md) pour le brochage et les points connus.
 
+**Site du projet et flash en ligne** : https://lstux.github.io/MecanumDuino/ — le firmware
+compilé depuis `main` s'installe depuis Chrome ou Edge, sans outil à installer
+(voir [docs/installer.md](docs/installer.md)).
+
 ## Compilation
 
 ```sh
