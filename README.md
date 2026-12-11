@@ -2,7 +2,7 @@
 
 Robot sur châssis à roues mecanum, piloté comme un drone FPV :
 
-- **Contrôleur** : ESP32-S3 N16R8 (PlatformIO, framework Arduino)
+- **Contrôleur** : ESP32-S3 N16R8 (PlatformIO, framework Arduino-ESP32 3.x ou plus récent)
 - **Radio** : récepteur ExpressLRS (protocole CRSF, UART1)
 - **Vidéo** : VTX Walksnail Avatar Ascent Lite → lunettes Walksnail (UART2 pour l'OSD/MSP)
 - **Propulsion** : 4 moteurs DC à encodeurs, un pont en H par moteur
