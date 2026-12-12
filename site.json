@@ -5,11 +5,34 @@
   "branch": "main",
   "home": "README.md",
   "nav": [
-    { "title": "Accueil", "src": "README.md" },
-    { "title": "Installer", "src": "docs/installer.md" },
-    { "title": "Matériel", "src": "docs/hardware.md" },
-    { "title": "Photos", "src": "docs/photos.md" },
-    { "title": "Télécommande", "src": "controller/README.md", "out": "telecommande.html" },
-    { "title": "Feuille de route", "src": "docs/roadmap.md" }
+    {
+      "title": "Accueil",
+      "src": "README.md"
+    },
+    {
+      "title": "Installer",
+      "src": "docs/installer.md"
+    },
+    {
+      "title": "Matériel",
+      "src": "docs/hardware.md"
+    },
+    {
+      "title": "Photos",
+      "src": "docs/photos.md"
+    },
+    {
+      "title": "Télécommande",
+      "src": "controller/README.md",
+      "out": "telecommande.html"
+    },
+    {
+      "title": "Config BLE",
+      "url": "config/index.html"
+    },
+    {
+      "title": "Feuille de route",
+      "src": "docs/roadmap.md"
+    }
   ]
 }

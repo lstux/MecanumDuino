@@ -16,6 +16,10 @@
 #define CH_ARM      5
 #define CH_ARM_THRESHOLD 1700
 
+// Telecommande ESP-NOW (dossier controller/) : memes valeurs des deux cotes
+#define ESPNOW_CHANNEL       1                // canal Wi-Fi, aussi utilise par le point d'acces
+#define ESPNOW_BIND_PHRASE   "mecanumduino"   // phrase d'appairage
+
 // Wi-Fi / web
 #define WIFI_RADIO_WAIT_MS   5000   // sans lien radio apres ce delai au boot, le Wi-Fi demarre
 #define WIFI_STA_TIMEOUT_MS  15000  // essai des reseaux connus avant de passer en point d'acces

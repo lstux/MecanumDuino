@@ -9,7 +9,8 @@
    Une carte neuve ou mal flashée peut piloter les ponts en H au démarrage.
 2. Branche la carte en USB avec un câble de données :
    - **robot** : prise « USB » de l'ESP32-S3 (USB natif) ;
-   - **télécommande** : prise « COM » (la prise « USB » sert au joystick).
+   - **télécommande DevKitC-1** : prise « COM » (la prise « USB » sert au joystick) ;
+   - **télécommande S3 Super Mini** : sa prise USB-C, joystick débranché, en maintenant BOOT au branchement.
 3. Choisis la carte, clique sur « Installer le firmware », puis choisis le port.
 4. Première installation : coche « Erase device ». Mise à jour : laisse-la décochée pour garder
    les réseaux Wi-Fi enregistrés.
@@ -30,7 +31,8 @@ artefacts du workflow « Firmware » sur GitHub (onglet Actions).
 
 ```sh
 pio run -t upload              # robot, à la racine du dépôt
-pio run -d controller -t upload  # télécommande
+pio run -d controller -e esp32-s3-devkitc-1 -t upload  # télécommande DevKitC-1
+pio run -d controller -e supermini -t upload           # télécommande S3 Super Mini
 pio device monitor             # console série
 ```
 

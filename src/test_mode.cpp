@@ -1,3 +1,4 @@
+#include "espnow_rx.h"
 #include "test_mode.h"
 #include <Arduino.h>
 #include <WiFi.h>
@@ -62,6 +63,8 @@ static void cmd_help() {
 static void cmd_status() {
   Serial.printf("Batterie : %.2f V (ADC brut %d)\n", battery_voltage(), analogRead(BATTERY_PIN));
   Serial.printf("Radio    : lien %s\n", crsf.isLinkUp() ? "OK" : "absent");
+  Serial.printf("ESP-NOW  : lien %s, LQ %u %%, telecommande %s\n", espnow_link_up() ? "OK" : "absent",
+                espnow_lq(), espnow_peer().length() ? espnow_peer().c_str() : "jamais vue");
   Serial.printf("PCA9685  : %s\n", servos_present() ? "OK" : "absent");
   print_counts("Encodeurs:");
 }

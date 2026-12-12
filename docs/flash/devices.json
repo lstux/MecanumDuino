@@ -1,17 +1,41 @@
 {
   "devices": [
     {
-      "id": "robot", "name": "Robot · ESP32-S3 N16R8 (carte V2)", "manifest": "./robot/manifest.json",
+      "id": "robot",
+      "name": "Robot · ESP32-S3 N16R8 (carte V2)",
+      "manifest": "./robot/manifest.json",
       "needs": "la carte ESP32-S3 DevKitC-1 N16R8 du robot et un câble USB de données branché sur la prise « USB » (USB natif).",
-      "steps": ["Coupe l'alimentation des moteurs (batterie débranchée ou robot sur cale) et ferme tout moniteur série.", "Branche la prise « USB » de la carte, clique sur le bouton puis choisis le port.", "Mise à jour : laisse « Erase device » décochée pour garder les réseaux Wi-Fi enregistrés."],
+      "steps": [
+        "Coupe l'alimentation des moteurs (batterie débranchée ou robot sur cale) et ferme tout moniteur série.",
+        "Branche la prise « USB » de la carte, clique sur le bouton puis choisis le port.",
+        "Mise à jour : laisse « Erase device » décochée pour garder les réseaux Wi-Fi enregistrés."
+      ],
       "tip": "Aucun port ou connexion qui échoue ? Maintiens BOOT, appuie sur RESET, relâche RESET puis BOOT, et recommence. À la fin, appuie sur RESET.",
       "note": "Les mises à jour suivantes peuvent aussi se faire sans câble, depuis la page web du robot (http://mecanum.local)."
     },
     {
-      "id": "controller", "name": "Télécommande · ESP32-S3", "manifest": "./controller/manifest.json",
+      "id": "controller",
+      "name": "Télécommande · ESP32-S3 DevKitC-1",
+      "manifest": "./controller/manifest.json",
       "needs": "la carte ESP32-S3 de la télécommande et un câble USB de données branché sur la prise « COM » (la prise « USB » sert au joystick).",
-      "steps": ["Débranche le joystick USB et ferme tout moniteur série.", "Branche la prise « COM », clique sur le bouton puis choisis le port.", "Mise à jour : laisse « Erase device » décochée."],
+      "steps": [
+        "Débranche le joystick USB et ferme tout moniteur série.",
+        "Branche la prise « COM », clique sur le bouton puis choisis le port.",
+        "Mise à jour : laisse « Erase device » décochée."
+      ],
       "tip": "La connexion échoue ? Maintiens BOOT, appuie sur RESET, relâche RESET puis BOOT, et recommence."
+    },
+    {
+      "id": "controller-supermini",
+      "name": "Télécommande · ESP32-S3 Super Mini",
+      "manifest": "./controller-supermini/manifest.json",
+      "needs": "la S3 Super Mini et un câble USB-C de données branché directement sur sa prise (adaptateur OTG et joystick retirés).",
+      "steps": [
+        "Débranche le joystick et son adaptateur OTG.",
+        "Maintiens BOOT en branchant le câble, relâche BOOT, puis clique sur le bouton et choisis le port.",
+        "Mise à jour : laisse « Erase device » décochée."
+      ],
+      "tip": "Pas de port ? Débranche, maintiens BOOT, rebranche, relâche BOOT et recommence. À la fin, appuie sur RESET (ou débranche et rebranche)."
     }
   ]
 }

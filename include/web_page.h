@@ -51,6 +51,7 @@ progress{width:100%}
   <div class="pill">Batterie <span id="bat">–</span></div>
   <div class="pill">Commande <span id="src">–</span></div>
   <div class="pill">ELRS <span id="elrs">–</span></div>
+  <div class="pill">ESP-NOW <span id="espnow">–</span></div>
   <div class="pill">Devant <span id="front">–</span></div>
   <div class="pill"><span id="conn" class="bad">●</span></div>
 </header>
@@ -149,9 +150,11 @@ function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
 
 function render(){
   if(st.bat!==undefined)$('bat').textContent=`${st.bat} V (${st.bat_pct}%)`;
-  $('src').textContent={elrs:'radio',web:'web',none:'aucune'}[st.src]||'–';
+  $('src').textContent={elrs:'radio ELRS',espnow:'télécommande',web:'web',none:'aucune'}[st.src]||'–';
   const e=st.elrs||{};
   $('elrs').innerHTML=e.link?`<span class="ok">LQ ${e.lq} · ${e.rssi} dBm</span>`:'<span class="dim">absent</span>';
+  const n=st.espnow||{};
+  $('espnow').innerHTML=n.link?`<span class="ok">LQ ${n.lq}</span>`:'<span class="dim">absent</span>';
   const l=st.lidar||{};
   const fr=l.front??0;
   $('front').innerHTML=!l.ok?'<span class="dim">–</span>':fr?`<span class="${fr<300?'bad':fr<700?'warn':'ok'}">${(fr/1000).toFixed(2)} m</span>`:'libre';

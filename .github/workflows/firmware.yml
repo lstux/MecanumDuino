@@ -33,10 +33,15 @@ jobs:
         include:
           - name: robot
             dir: .
+            env: esp32-s3-devkitc-1
           - name: controller
             dir: controller
+            env: esp32-s3-devkitc-1
+          - name: controller-supermini
+            dir: controller
+            env: supermini
     env:
-      BUILD: ${{ matrix.dir }}/.pio/build/esp32-s3-devkitc-1
+      BUILD: ${{ matrix.dir }}/.pio/build/${{ matrix.env }}
     steps:
       - uses: actions/checkout@v4
       - name: Projet présent ?
@@ -59,7 +64,7 @@ jobs:
         run: python -m pip install --upgrade platformio
       - name: Compile
         if: steps.present.outputs.ok == 'true'
-        run: pio run -d ${{ matrix.dir }} -e esp32-s3-devkitc-1
+        run: pio run -d ${{ matrix.dir }} -e ${{ matrix.env }}
       - name: Tailles
         if: steps.present.outputs.ok == 'true'
         run: ls -l $BUILD/*.bin

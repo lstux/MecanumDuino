@@ -10,7 +10,9 @@ Lidar YDLidar en série. Le README et `docs/` décrivent l'état actuel ; `docs/
   `src/`, `include/` (brochage dans `include/pins_config.h`, réglages dans `include/config.h`),
   `lib/ESPDCMotor/`.
 - `controller/` (branche `feat/controller` tant qu'elle n'est pas fusionnée) : **télécommande**
-  ESP32-S3 en ESP-IDF (joystick USB hôte, OLED, sortie ESP-NOW). `common/espnow_proto.h` :
+  ESP32-S3 en ESP-IDF (joystick USB hôte, OLED, sortie ESP-NOW), deux cartes : DevKitC-1 et
+  S3 Super Mini (envs PlatformIO, brochage par `BOARD_*` dans `controller/src/pins.h`).
+  Plan de câblage Super Mini : `docs/telecommande-supermini.json` (ProtoBoardDesigner, dépôt lstux/WebApps). `common/espnow_proto.h` :
   protocole partagé robot / télécommande.
 - `docs/` : documentation publiée sur le site (Markdown → HTML), images dans `docs/images/`,
   page de flash en ligne dans `docs/flash/`.

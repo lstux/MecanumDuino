@@ -1,0 +1,23 @@
+# Flash déclarée à 4 Mo pour les deux cartes (Super Mini : 4 Mo ; le DevKit N16R8 en a 16,
+# inutiles ici) et une seule appli de 3 Mo (partitions.csv)
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# Console sur l'UART0 (prise « COM ») : la prise « USB » sert d'hôte pour le joystick
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# Tick à 1 ms (scrutation des entrées toutes les 2 ms)
+CONFIG_FREERTOS_HZ=1000
+
+# Bluetooth LE (NimBLE, périphérique seulement) pour la page de configuration.
+# Coexistence logicielle avec ESP-NOW (Wi-Fi) activée automatiquement.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=247
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=n

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MecanumDuino : configurer la télécommande (BLE)</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1f2630;--soft:#5d6878;--line:#d6dbe3;--accent:#c4560f;--ok:#2e7d32;--bad:#c62828;--bar:#e9ecf1;--header1:#1f2a3a;--header2:#3b4a60}
+@media (prefers-color-scheme:dark){:root{--bg:#11151b;--card:#1a2029;--ink:#e6eaf0;--soft:#9aa6b6;--line:#2f3946;--accent:#ff9a4d;--ok:#66bb6a;--bad:#ef5350;--bar:#232b36;--header1:#0b0f15;--header2:#2a3546}}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{background:linear-gradient(120deg,var(--header1),var(--header2));border-bottom:3px solid var(--accent)}
+header a{display:block;max-width:900px;margin:auto;padding:12px 16px;color:#fff;font-weight:700;font-size:20px;text-decoration:none;letter-spacing:.03em}
+main{max-width:900px;margin:auto;padding:12px 16px 40px} h1{font-size:24px;line-height:1.2;margin:8px 0} h2{font-size:17px;margin:0 0 8px}
+a{color:var(--accent)} .muted{color:var(--soft)} [hidden]{display:none!important}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:8px 14px;cursor:pointer}
+.button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)} .button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.badge{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--bar)}
+.badge.on{background:var(--ok);color:#fff} .badge.alert{background:var(--bad);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 16px}
+.bar{display:flex;align-items:center;gap:6px;font-size:13px} .bar span:first-child{width:46px;flex:none;color:var(--soft)}
+.bar .track{position:relative;flex:1;height:10px;background:var(--bar);border-radius:5px;overflow:hidden}
+.bar .fill{position:absolute;top:0;bottom:0;background:var(--accent)} .bar .mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--soft)}
+.bar span:last-child{width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;gap:3px} .btns i{display:inline-block;min-width:22px;padding:1px 4px;font-size:11px;font-style:normal;text-align:center;border:1px solid var(--line);border-radius:4px}
+.btns i.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+table{border-collapse:collapse;width:100%} th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:14px} th{color:var(--soft);font-weight:600}
+select,input[type=number]{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);max-width:100%}
+input[type=number]{width:90px} .scroll{overflow-x:auto}
+#msg{min-height:1.4em}
+</style>
+</head>
+<body>
+<header><a href="../index.html">MecanumDuino</a></header>
+<main>
+  <h1>Configurer la télécommande</h1>
+  <p class="muted">En Bluetooth depuis Chrome ou Edge (ordinateur ou Android). La télécommande doit être
+    <strong>désarmée</strong> : elle devient visible au bout d'une minute, ou tout de suite après un appui
+    de 2 s sur <strong>BOOT</strong> ou <strong>OK</strong> (« bt » s'affiche sur l'écran).</p>
+
+  <section class="panel">
+    <div class="row">
+      <button id="connect" class="button">Se connecter</button>
+      <button id="disconnect" class="button ghost" hidden>Se déconnecter</button>
+      <span id="state" class="badge">déconnecté</span>
+    </div>
+    <p id="unsupported" class="muted" hidden>Ce navigateur ne gère pas Web Bluetooth : utilise Chrome ou Edge
+      (pas Firefox, ni iPhone). <a href="?demo">Essayer le mode démo</a>.</p>
+    <p id="info" class="muted"></p>
+    <p id="msg"></p>
+  </section>
+
+  <div id="live" hidden>
+    <section class="panel">
+      <h2>État</h2>
+      <div class="row" id="flags"></div>
+      <p class="muted" id="tlm"></p>
+      <div class="grid" id="channels"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Entrées</h2>
+      <p class="muted" id="joyline"></p>
+      <div class="grid" id="axes"></div>
+      <p class="muted" style="margin:8px 0 2px">Boutons du joystick</p>
+      <div class="btns" id="joybtns"></div>
+      <p class="muted" style="margin:8px 0 2px">Boutons de la télécommande</p>
+      <div class="btns" id="localbtns"></div>
+      <p class="muted" style="margin:8px 0 2px">ADS1115 (brut)</p>
+      <div class="grid" id="ads"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Voies</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Voie</th><th>Source</th><th>N°</th><th>Inversée</th><th>Valeur</th></tr></thead>
+        <tbody id="map"></tbody>
+      </table></div>
+    </section>
+
+    <section class="panel">
+      <h2>Calibration des manches (ADS1115)</h2>
+      <p class="muted">Pousse chaque manche en butée puis clique sur « min », « centre » ou « max ».</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Voie</th><th>Min</th><th>Centre</th><th>Max</th><th>Relever</th></tr></thead>
+        <tbody id="cal"></tbody>
+      </table></div>
+    </section>
+
+    <section class="panel">
+      <div class="row">
+        <button id="apply" class="button">Appliquer</button>
+        <button id="save" class="button">Appliquer et enregistrer</button>
+        <button id="defaults" class="button ghost">Valeurs par défaut</button>
+        <button id="reload" class="button ghost">Relire l'enregistrement</button>
+      </div>
+      <p class="muted">« Appliquer » prend effet tout de suite mais se perd à l'extinction.
+        « Enregistrer » le garde dans la télécommande.</p>
+    </section>
+  </div>
+  <p><a href="../index.html">← Accueil</a> · <a href="../flash/index.html">Flasher le firmware</a> · <a href="../telecommande.html">La télécommande</a></p>
+</main>
+<script>
+// Doit correspondre à controller/src/ble_config.c
+const UUID = n => `8d1f00${n}-6a3e-4c2b-9f4e-6d6563615243`;
+const SVC = UUID('01'), CHR_INFO = UUID('02'), CHR_STATUS = UUID('03'), CHR_CONFIG = UUID('04'), CHR_CMD = UUID('05');
+const N_CH = 16, N_ADS = 4, CONFIG_LEN = 1 + N_CH * 3 + N_ADS * 6, CRSF_MIN = 172, CRSF_MAX = 1811;
+const LOCAL_NAMES = ['Haut', 'Bas', 'Gauche', 'Droite', 'OK', 'AUX1', 'AUX2', 'AUX3', 'AUX4'];
+// Sources (ch_source_t) : libellé et liste des numéros possibles
+const SOURCES = [
+  {label: 'Centre', idx: []},
+  {label: 'Manche (axe USB, sinon ADS1115)', idx: [0, 1, 2, 3].map(i => [i, `${i + 1}`])},
+  {label: 'Axe du joystick', idx: [...Array(8).keys()].map(i => [i, `axe ${i + 1}`])},
+  {label: 'Voie ADS1115', idx: [0, 1, 2, 3].map(i => [i, `A${i}`])},
+  {label: 'Potentiomètre', idx: [0, 1].map(i => [i, `P${i + 1}`])},
+  {label: 'Interrupteur (bouton joystick, sinon AUX2-4 / OK)', idx: [0, 1, 2, 3].map(i => [i, `${i + 1}`])},
+  {label: 'Bouton du joystick', idx: [...Array(32).keys()].map(i => [i, `bouton ${i + 1}`])},
+  {label: 'Bouton de la télécommande', idx: LOCAL_NAMES.map((n, i) => [i, n])},
+  {label: 'Armement', idx: []},
+];
+
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let dev = null, chr = {}, config = null, lastStatus = null, busy = false;
+
+function msg(text, bad) { $('#msg').textContent = text || ''; $('#msg').style.color = bad ? 'var(--bad)' : ''; }
+function setState(text, cls) { $('#state').textContent = text; $('#state').className = 'badge ' + (cls || ''); }
+
+// ---------- formats ----------
+function parseStatus(dv) {
+  const s = {flags: dv.getUint8(1), ch: [], axes: [], ads: []};
+  let o = 2;
+  for (let i = 0; i < N_CH; i++, o += 2) s.ch.push(dv.getUint16(o, true));
+  s.vbat = dv.getUint16(o, true); o += 2;
+  s.pct = dv.getUint8(o++); s.lq = dv.getUint8(o++); s.rssi = dv.getInt8(o++); s.nAxes = dv.getUint8(o++);
+  for (let i = 0; i < 8; i++, o += 2) s.axes.push(dv.getInt16(o, true));
+  s.joyButtons = dv.getUint32(o, true); o += 4;
+  s.hat = dv.getUint8(o++);
+  for (let i = 0; i < N_ADS; i++, o += 2) s.ads.push(dv.getInt16(o, true));
+  s.localButtons = dv.getUint16(o, true);
+  return s;
+}
+function parseConfig(dv) {
+  if (dv.byteLength < CONFIG_LEN || dv.getUint8(0) !== 1) throw new Error('format de configuration inconnu');
+  const c = {map: [], ads: []};
+  let o = 1;
+  for (let i = 0; i < N_CH; i++, o += 3) c.map.push({source: dv.getUint8(o), index: dv.getUint8(o + 1), invert: !!(dv.getUint8(o + 2) & 1)});
+  for (let i = 0; i < N_ADS; i++, o += 6) c.ads.push({min: dv.getInt16(o, true), center: dv.getInt16(o + 2, true), max: dv.getInt16(o + 4, true)});
+  return c;
+}
+function encodeConfig(c) {
+  const dv = new DataView(new ArrayBuffer(CONFIG_LEN));
+  dv.setUint8(0, 1);
+  let o = 1;
+  c.map.forEach(m => { dv.setUint8(o, m.source); dv.setUint8(o + 1, m.index); dv.setUint8(o + 2, m.invert ? 1 : 0); o += 3; });
+  c.ads.forEach(a => { dv.setInt16(o, a.min, true); dv.setInt16(o + 2, a.center, true); dv.setInt16(o + 4, a.max, true); o += 6; });
+  return dv.buffer;
+}
+
+// ---------- affichage ----------
+function bar(label, frac, text, centered) {
+  const f = Math.max(0, Math.min(1, frac));
+  const fill = centered ? el('i', {className: 'fill', style: `left:${Math.min(f, .5) * 100}%;width:${Math.abs(f - .5) * 100}%`})
+                        : el('i', {className: 'fill', style: `left:0;width:${f * 100}%`});
+  const track = el('span', {className: 'track'}, fill);
+  if (centered) track.append(el('i', {className: 'mid'}));
+  return el('div', {className: 'bar'}, el('span', {textContent: label}), track, el('span', {textContent: text}));
+}
+const chFrac = v => (v - CRSF_MIN) / (CRSF_MAX - CRSF_MIN);
+const chPct = v => Math.round(chFrac(v) * 200 - 100) + '%';
+
+function renderStatus(s) {
+  lastStatus = s;
+  const F = (bit, on, off, alert) => el('span', {className: 'badge ' + ((s.flags >> bit) & 1 ? (alert ? 'alert' : 'on') : ''), textContent: (s.flags >> bit) & 1 ? on : off});
+  $('#flags').replaceChildren(F(0, 'ARMÉE', 'désarmée', true), F(2, 'robot lié', 'robot introuvable'),
+    F(3, 'joystick', 'pas de joystick'), F(4, 'ADS1115', 'pas d\'ADS1115'), F(5, 'extension E/S', 'pas d\'extension'),
+    ...((s.flags & 2) ? [el('span', {className: 'badge alert', textContent: 'failsafe'})] : []));
+  $('#tlm').textContent = (s.flags & 64) ? `Robot : ${(s.vbat / 1000).toFixed(2)} V (${s.pct} %), LQ ${s.lq} %, ${s.rssi} dBm` : 'Pas de télémétrie du robot';
+  $('#channels').replaceChildren(...s.ch.map((v, i) => bar(`V${i + 1}`, chFrac(v), chPct(v), true)));
+  $('#axes').replaceChildren(...s.axes.slice(0, s.nAxes).map((v, i) => bar(`axe ${i + 1}`, (v + 1000) / 2000, v, true)));
+  const joyOn = s.flags & 8;
+  $('#joybtns').replaceChildren(...(joyOn ? [...Array(16).keys()].map(i => el('i', {className: (s.joyButtons >> i) & 1 ? 'on' : '', textContent: i + 1})) : [el('span', {className: 'muted', textContent: '—'})]));
+  $('#localbtns').replaceChildren(...LOCAL_NAMES.map((n, i) => el('i', {className: (s.localButtons >> i) & 1 ? 'on' : '', textContent: n})));
+  $('#ads').replaceChildren(...((s.flags & 16) ? s.ads.map((v, i) => bar(`A${i}`, v / 26400, v)) : [el('span', {className: 'muted', textContent: 'absent'})]));
+  document.querySelectorAll('[data-chval]').forEach(td => td.textContent = chPct(s.ch[+td.dataset.chval]));
+  const armed = s.flags & 1;
+  ['#apply', '#save', '#defaults', '#reload'].forEach(b => $(b).disabled = armed || busy);
+}
+
+function renderConfig() {
+  $('#map').replaceChildren(...config.map.map((m, i) => {
+    const src = el('select', {}, ...SOURCES.map((s, k) => el('option', {value: k, textContent: s.label, selected: k === m.source})));
+    const idx = el('select');
+    const fillIdx = () => {
+      const opts = SOURCES[m.source].idx;
+      if (opts.length && !opts.some(o => o[0] === m.index)) m.index = opts[0][0];
+      idx.replaceChildren(...opts.map(([v, t]) => el('option', {value: v, textContent: t, selected: v === m.index})));
+      idx.hidden = !opts.length;
+    };
+    fillIdx();
+    src.onchange = () => { m.source = +src.value; m.index = 0; fillIdx(); };
+    idx.onchange = () => { m.index = +idx.value; };
+    const inv = el('input', {type: 'checkbox', checked: m.invert, onchange: () => { m.invert = inv.checked; }});
+    const val = el('td', {textContent: lastStatus ? chPct(lastStatus.ch[i]) : ''});
+    val.dataset.chval = i;
+    return el('tr', {}, el('td', {textContent: i + 1}), el('td', {}, src), el('td', {}, idx), el('td', {}, inv), val);
+  }));
+  $('#cal').replaceChildren(...config.ads.map((a, i) => {
+    const num = k => el('input', {type: 'number', value: a[k], min: -32768, max: 32767, onchange: e => { a[k] = +e.target.value; }});
+    const inputs = {min: num('min'), center: num('center'), max: num('max')};
+    const take = k => el('button', {className: 'button ghost', textContent: {min: 'min', center: 'centre', max: 'max'}[k], onclick: () => {
+      if (!lastStatus) return; a[k] = lastStatus.ads[i]; inputs[k].value = a[k];
+    }});
+    return el('tr', {}, el('td', {textContent: `A${i}`}), el('td', {}, inputs.min), el('td', {}, inputs.center), el('td', {}, inputs.max),
+              el('td', {}, el('div', {className: 'row'}, take('min'), take('center'), take('max'))));
+  }));
+}
+
+function checkCal() {
+  const bad = config.ads.findIndex(a => !(a.min < a.center && a.center < a.max));
+  if (bad >= 0) throw new Error(`Calibration A${bad} : il faut min < centre < max`);
+}
+
+// ---------- BLE ----------
+async function readConfig() { config = parseConfig(await chr.config.readValue()); renderConfig(); }
+async function command(code) { await chr.cmd.writeValueWithResponse(new Uint8Array([code])); }
+async function action(fn, okText) {
+  busy = true; msg('…');
+  try { await fn(); msg(okText); }
+  catch (e) { msg(e.message.includes('not permitted') || e.name === 'NotAllowedError' ? 'Refusé : la télécommande est armée.' : 'Erreur : ' + e.message, true); }
+  finally { busy = false; if (lastStatus) renderStatus(lastStatus); }
+}
+
+async function connect() {
+  msg('');
+  try {
+    dev = await navigator.bluetooth.requestDevice({filters: [{namePrefix: 'MecaRC'}, {services: [SVC]}], optionalServices: [SVC]});
+    dev.addEventListener('gattserverdisconnected', onDisconnected);
+    setState('connexion…');
+    const server = await dev.gatt.connect();
+    const svc = await server.getPrimaryService(SVC);
+    for (const [k, u] of [['info', CHR_INFO], ['status', CHR_STATUS], ['config', CHR_CONFIG], ['cmd', CHR_CMD]]) chr[k] = await svc.getCharacteristic(u);
+    const info = JSON.parse(new TextDecoder().decode(await chr.info.readValue()));
+    $('#info').textContent = `${dev.name} · ${info.board} · firmware ${info.fw}` + (info.joy ? ` · joystick « ${info.joy} » (${info.vid.toString(16).padStart(4, '0')}:${info.pid.toString(16).padStart(4, '0')})` : '');
+    $('#joyline').textContent = info.joy ? `Joystick : ${info.joy}` : '';
+    await readConfig();
+    chr.status.addEventListener('characteristicvaluechanged', e => renderStatus(parseStatus(e.target.value)));
+    renderStatus(parseStatus(await chr.status.readValue()));
+    await chr.status.startNotifications();
+    setState('connecté', 'on');
+    $('#connect').hidden = true; $('#disconnect').hidden = false; $('#live').hidden = false;
+  } catch (e) {
+    if (e.name !== 'NotFoundError') msg('Connexion impossible : ' + e.message, true);
+    setState('déconnecté');
+  }
+}
+function onDisconnected() {
+  setState('déconnecté');
+  $('#connect').hidden = false; $('#disconnect').hidden = true;
+  msg('Déconnectée (télécommande armée, éteinte ou hors de portée).', true);
+}
+
+$('#connect').onclick = connect;
+$('#disconnect').onclick = () => dev && dev.gatt.disconnect();
+$('#apply').onclick = () => action(async () => { checkCal(); await chr.config.writeValueWithResponse(encodeConfig(config)); }, 'Appliqué (pas encore enregistré).');
+$('#save').onclick = () => action(async () => { checkCal(); await chr.config.writeValueWithResponse(encodeConfig(config)); await command(1); }, 'Appliqué et enregistré.');
+$('#defaults').onclick = () => action(async () => { await command(2); await readConfig(); }, 'Valeurs par défaut appliquées (pas encore enregistrées).');
+$('#reload').onclick = () => action(async () => { await command(3); await readConfig(); }, 'Configuration enregistrée rechargée.');
+
+// ---------- mode démo : télécommande simulée ----------
+function demoBluetooth() {
+  const cfg = new Uint8Array(CONFIG_LEN);
+  const defMap = [[1,0,0],[1,1,1],[1,2,1],[1,3,0],[8,0,0],[5,0,0],[5,1,0],[5,2,0],[5,3,0],[4,0,0],[4,1,0],[6,4,0],[6,5,0],[6,6,0],[6,7,0],[6,8,0]];
+  const setDefaults = () => { const dv = new DataView(cfg.buffer); dv.setUint8(0, 1); defMap.forEach((m, i) => cfg.set(m, 1 + i * 3));
+    for (let i = 0; i < N_ADS; i++) { dv.setInt16(49 + i * 6, 0, true); dv.setInt16(51 + i * 6, 13200, true); dv.setInt16(53 + i * 6, 26400, true); } };
+  setDefaults();
+  let saved = cfg.slice(), t = 0;
+  const status = () => {
+    const dv = new DataView(new ArrayBuffer(71)); t += .1;
+    dv.setUint8(0, 1); dv.setUint8(1, 4 | 8 | 16 | 64);
+    const ax = [Math.sin(t) * 800, Math.cos(t * .7) * 600, -900 + (t * 50 % 1800), Math.sin(t * .3) * 300, 0, 0, 0, 0];
+    for (let i = 0; i < N_CH; i++) dv.setUint16(2 + i * 2, i < 4 ? Math.round(992 + ax[i] * .8195) : 992, true);
+    dv.setUint16(34, 7840, true); dv.setUint8(36, 72); dv.setUint8(37, 98); dv.setInt8(38, -52); dv.setUint8(39, 4);
+    ax.forEach((v, i) => dv.setInt16(40 + i * 2, Math.round(v), true));
+    dv.setUint32(56, (Math.floor(t) % 4) ? 1 << (Math.floor(t) % 6) : 0, true); dv.setUint8(60, 8);
+    for (let i = 0; i < 4; i++) dv.setInt16(61 + i * 2, Math.round(13200 + Math.sin(t + i) * 12000), true);
+    dv.setUint16(69, (Math.floor(t * 2) % 3) === 0 ? 1 << 4 : 0, true);
+    return dv;
+  };
+  const listeners = [];
+  const C = (read, write) => ({
+    readValue: async () => read(), writeValueWithResponse: async v => write(new Uint8Array(v.buffer || v)),
+    addEventListener: (ev, fn) => listeners.push(fn),
+    startNotifications: async () => setInterval(() => listeners.forEach(fn => fn({target: {value: status()}})), 100),
+  });
+  const chars = {
+    [CHR_INFO]: C(() => new DataView(new TextEncoder().encode('{"board":"S3 Super Mini","fw":"demo","joy":"Thrustmaster T.16000M","vid":1103,"pid":46597}').buffer)),
+    [CHR_STATUS]: C(status),
+    [CHR_CONFIG]: C(() => new DataView(cfg.slice().buffer), v => { if (v.length !== CONFIG_LEN) throw new Error('longueur'); cfg.set(v); }),
+    [CHR_CMD]: C(null, v => { if (v[0] === 1) saved = cfg.slice(); if (v[0] === 2) setDefaults(); if (v[0] === 3) cfg.set(saved); }),
+  };
+  return {requestDevice: async () => ({name: 'MecaRC-DEMO', addEventListener() {},
+    gatt: {connect: async () => ({getPrimaryService: async () => ({getCharacteristic: async u => chars[u]})}), disconnect() { onDisconnected(); }}})};
+}
+
+if (new URLSearchParams(location.search).has('demo')) {
+  Object.defineProperty(navigator, 'bluetooth', {value: demoBluetooth(), configurable: true});
+  msg('Mode démo : télécommande simulée.');
+} else if (!navigator.bluetooth) {
+  $('#unsupported').hidden = false; $('#connect').disabled = true;
+}
+</script>
+</body>
+</html>
