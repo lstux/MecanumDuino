@@ -1,8 +1,9 @@
 # Flash déclarée à 4 Mo pour les deux cartes (Super Mini : 4 Mo ; le DevKit N16R8 en a 16,
-# inutiles ici) et partition « une seule appli » de 1,5 Mo
+# inutiles ici) et une seule appli de 3 Mo (partitions.csv)
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
-CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 
 # Console sur l'UART0 (prise « COM ») : la prise « USB » sert d'hôte pour le joystick
 CONFIG_ESP_CONSOLE_UART_DEFAULT=y
