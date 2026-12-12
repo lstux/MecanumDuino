@@ -32,7 +32,7 @@
 
 #define NBLEDS 32
 
-#define MOTOR_MAXSPEED 20
+#define MOTOR_MAXSPEED 128 // sur 255 : rapport cyclique max sur IN1/IN2 (50 %). En V1, la meme valeur reglait la limite de courant via ISET.
 
 // PCA9685 (servos du bras + pan/tilt camera)
 #define PCA9685_ADDR   0x40
@@ -41,7 +41,7 @@
 #define SERVO_DEFAULT_MIN_US 500
 #define SERVO_DEFAULT_MAX_US 2500
 
-#define BATTERY_COEFFICIENT  5.966 // pont diviseur (~6), etalonne : 12.22 V affiche pour 12.15 V reels
+#define BATTERY_COEFFICIENT  5.545 // pont 100k/22k = 122/22 (theorique) : a etalonner au multimetre
 #define BATTERY_TYPE_LIPO    1
 #define BATTERY_TYPE_LIION   2
 #define BATTERY_TYPE         BATTERY_TYPE_LIION

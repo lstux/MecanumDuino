@@ -48,7 +48,7 @@ static void cmd_help() {
     "  stop                 arrete tous les moteurs\n"
     "  crsf                 voies radio en continu (une touche pour arreter)\n"
     "  lidar                mesures lidar en continu (une touche pour arreter)\n"
-    "  servo <0-15> <us>    impulsion servo en microsecondes\n"
+    "  servo <0-15> <us>    impulsion servo en microsecondes (6 = pan, 7 = tilt : GPIO directes)\n"
     "  servo <0-15> off     coupe l'impulsion\n"
     "  leds                 teste le bandeau (rouge, vert, bleu, blanc)\n"
     "  wifi                 etat du Wi-Fi et reseaux memorises\n"
@@ -159,7 +159,7 @@ static void cmd_lidar() {
 }
 
 static void cmd_servo(int ch, const char *arg) {
-  if (!servos_present()) { Serial.println("PCA9685 absent"); return; }
+  if (!servos_present() && ch != SERVO_CAM_PAN && ch != SERVO_CAM_TILT) { Serial.println("PCA9685 absent"); return; }
   if (ch < 0 || ch > 15) { Serial.println("sortie 0 a 15"); return; }
   if (strcmp(arg, "off") == 0) { servo_release(ch); Serial.printf("sortie %d coupee\n", ch); return; }
   int us = atoi(arg);

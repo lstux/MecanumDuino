@@ -70,7 +70,7 @@ progress{width:100%}
     <div><div class="pad" id="padR"><div class="knob"></div></div><div class="lbl">Avant/arrière · latéral</div></div>
   </div>
   <div class="card" style="margin-top:18px">
-    <h3>Caméra (PCA9685 sorties 6/7)</h3>
+    <h3>Caméra (pan GPIO2, tilt GPIO42)</h3>
     <label>Pan <span id="panv">1500</span> µs</label><input type="range" id="pan" min="1000" max="2000" value="1500">
     <label>Tilt <span id="tiltv">1500</span> µs</label><input type="range" id="tilt" min="1000" max="2000" value="1500">
   </div>
@@ -165,7 +165,7 @@ function render(){
   btn.classList.toggle('on',armed);
   btn.textContent=armed?'DÉSARMER':'ARMER';
   $('msg').textContent=radio?'Radio ELRS connectée : elle a la priorité, le web est en lecture seule.'
-    :test?'Mode test actif sur le port série.':st.pca===false?'PCA9685 absent : pan/tilt indisponible.':'';
+    :test?'Mode test actif sur le port série.':st.pca===false?'PCA9685 absent : bras indisponible.':'';
   const w=st.wifi||{};
   $('wcur').innerHTML=w.mode==='sta'?`Connecté à <b>${w.ssid}</b> (${w.rssi} dBm) · ${w.ip}`
     :w.mode==='ap'?`Point d'accès <b>${w.ssid}</b> · ${w.ip}`:(w.mode||'–');

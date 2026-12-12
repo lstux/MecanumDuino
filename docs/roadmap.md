@@ -6,15 +6,17 @@
 - Wi-Fi (STA multi-réseaux / AP), interface web, API, WebSocket, mise à jour OTA.
 
 ## 1. Valider le matériel (mode test)
+- Carte V2 : sens des 4 moteurs, PWM sur IN1/IN2, liaison ELRS sur 43/44 (prise « UART » débranchée),
+  étalonnage batterie (IO1), pan/tilt sur GPIO 2/42.
 - `enc` / `motor n v` / `drive` : sens des moteurs, attribution et sens des encodeurs.
-- Encodeur M2 qui compte tout seul (GPIO11/10) : à expliquer.
+- Encodeur M2 qui compte tout seul (GPIO11/10, câblage V1) : à revoir sur la V2.
 - Harmoniser `CHANGE` / `RISING` sur les 4 encodeurs.
 
 ## 2. Cartographie de la radio
 - Avec `crsf` en mode test : noter la voie de chaque molette, interrupteur et bouton.
 - Centraliser les numéros de voie dans `config.h` (aujourd'hui en dur dans `main.cpp`).
 
-## 3. Pan/tilt caméra (sorties PCA9685 6 et 7)
+## 3. Pan/tilt caméra (servos 6 et 7, GPIO 2 et 42)
 - Molette = position absolue du servo (une molette reste où on la laisse).
 - Zone morte, limitation de vitesse pour lisser, limites mécaniques par servo.
 - Option : un bouton qui recentre.
@@ -48,7 +50,7 @@
 `input` (voies CRSF normalisées) → `modes` (machine à états) → `drive` / `arm` / `camera` → sorties.
 Retour d'info : `telemetry` (radio) et `osd` (lunettes).
 
-## 5. OSD Walksnail (UART2 : RX 18 / TX 8)
+## 5. OSD Walksnail (UART2 : RX 40 / TX 39)
 Le VTX attend un « contrôleur de vol » qui parle MSP :
 1. **Écoute** : commande `vtx` en mode test pour voir ce que le VTX envoie au démarrage.
 2. **Réponses MSP minimales** : `MSP_FC_VARIANT` (« BTFL »), `MSP_FC_VERSION`,
@@ -61,5 +63,5 @@ Le VTX attend un « contrôleur de vol » qui parle MSP :
 - Trame CRSF « flight mode » (0x21) : afficher CONDUITE / BRAS / REPOS sur l'écran de la radio.
 
 ## 7. Lidar
-- ~~Choisir un UART, porter le décodeur sur l'ESP32~~ : fait (GPIO46, UART0, `src/lidar.cpp`).
+- ~~Choisir un UART, porter le décodeur sur l'ESP32~~ : fait (UART0, `src/lidar.cpp` ; GPIO48 depuis la carte V2).
 - Usage : distance devant dans l'OSD, puis freinage automatique près d'un obstacle.
