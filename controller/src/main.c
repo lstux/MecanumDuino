@@ -1,5 +1,6 @@
 // Télécommande multiprotocole :
-// joystick USB (USB hôte) + entrées locales -> 16 voies -> ESP-NOW, affichage sur OLED SH1106.
+// joystick USB (USB hôte) + entrées locales -> 16 voies -> ESP-NOW, affichage sur OLED SH1106,
+// configuration en BLE quand elle est désarmée.
 #include "esp_log.h"
 #include "driver/i2c_master.h"
 #include "pins.h"
@@ -8,12 +9,24 @@
 #include "local_inputs.h"
 #include "ui.h"
 #include "espnow_link.h"
+#include "channels.h"
+#include "ble_config.h"
+#include "nvs_flash.h"
 
 static const char *TAG = "main";
 
 void app_main(void)
 {
     ESP_LOGI(TAG, "Carte : %s", BOARD_NAME);
+
+    // NVS (configuration des voies, Wi-Fi, BLE)
+    esp_err_t err = nvs_flash_init();
+    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        err = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(err);
+    channels_load();
 
     i2c_master_bus_config_t bus_cfg = {
         .i2c_port = I2C_NUM_0,
@@ -34,5 +47,6 @@ void app_main(void)
     local_inputs_start(bus);
     joy_usb_start();
     espnow_link_start();
+    ble_config_start();
     ui_start();
 }

@@ -10,6 +10,7 @@
 #include "oled.h"
 #include "joystick.h"
 #include "local_inputs.h"
+#include "ble_config.h"
 #include "espnow_link.h"
 #include "ui.h"
 
@@ -227,6 +228,9 @@ static void ui_task(void *arg)
         case 2: page_local(&l); break;
         case 3: page_info(&j, rate); break;
         }
+        // BLE : « bt » visible, « BT » connecté (au-dessus de l'indicateur de page)
+        ble_state_t bs = ble_config_state();
+        if (bs != BLE_STATE_OFF) oled_text(OLED_W - 12, OLED_H - 9, bs == BLE_STATE_CONNECTED ? "BT" : "bt");
         // Indicateur de page en bas à droite
         for (int i = 0; i < N_PAGES; i++) oled_fill(OLED_W - 4 * (N_PAGES - i), OLED_H - 1, 2, 1, i == page);
         oled_flush();
