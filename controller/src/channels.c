@@ -71,7 +71,7 @@ static norm_t source_value(const ch_map_t *m, const joy_state_t *j, const local_
         if (l->ads_present && m->index < N_ADS_CH) return ads_norm(l->ads[m->index]);
         return none;
     case CH_SRC_POT:
-        if (m->index < N_POTS) return (norm_t){true, (int32_t)l->pot[m->index] * 2000 / 4095 - 1000};
+        if (m->index < N_POTS && l->pot_present[m->index]) return (norm_t){true, (int32_t)l->pot[m->index] * 2000 / 4095 - 1000};
         return none;
     case CH_SRC_SWITCH:
         if (j->connected && m->index < j->n_buttons) return bool_norm(j->buttons & (1u << m->index));

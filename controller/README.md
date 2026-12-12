@@ -81,9 +81,49 @@ Déroulement :
 - Le robot ignore toute trame dont le bind_id ne correspond pas. Il passe en failsafe
   (moteurs coupés, désarmé) après 200 ms sans trame RC valide.
 
-## Câblage (ESP32-S3 DevKitC-1 N16R8)
+## Deux cartes possibles
 
-Tout est modifiable dans [`src/pins.h`](src/pins.h).
+| | ESP32-S3 DevKitC-1 N16R8 | ESP32-S3 Super Mini |
+|---|---|---|
+| Environnement PlatformIO | `esp32-s3-devkitc-1` | `supermini` |
+| Joystick | prise USB-A câblée sur GPIO19/20 | prise USB-C de la carte + adaptateur OTG |
+| Flash et console | prise « COM » | USB-C avec BOOT (joystick débranché) ; console sur IO43/IO44 |
+| Boutons AUX, potentiomètres | GPIO | extension PCF8574 et ADS1115 en I2C (facultatifs) |
+
+Le brochage de chaque carte est dans [`src/pins.h`](src/pins.h) (`BOARD_S3_DEVKITC1` ou
+`BOARD_S3_SUPERMINI`, défini par l'environnement).
+
+## Câblage (ESP32-S3 Super Mini)
+
+Version compacte sur plaque à pastilles : le module S3 est couché, USB-C à gauche, l'écran
+au-dessus (monté tête en bas, l'image est retournée par le firmware) et la croix en dessous.
+Ce brochage permet de tout câbler **sans un seul croisement**.
+
+![Plan de câblage de la télécommande S3 Super Mini](../docs/images/telecommande-supermini.png)
+
+Plan à ouvrir dans ProtoBoardDesigner (menu → Importer) :
+[`docs/telecommande-supermini.json`](../docs/telecommande-supermini.json).
+
+| Fonction | GPIO | Remarque |
+|---|---|---|
+| I2C SDA / SCL | 4 / 5 | OLED (0x3C), ADS1115 (0x48) et PCF8574 (0x20) en parallèle |
+| Croix : haut, bas, gauche, droite, OK | 10, 9, 12, 8, 11 | bouton entre GPIO et GND |
+| Sortie CRSF vers module ELRS | 13 | connecteur 5V / GND / CRSF (étape suivante) |
+| *Option* INT du PCF8574 | 2 | sinon lecture toutes les 20 ms |
+| *Option* mesure batterie | 1 | pont 100k/100k depuis la pastille B+ (ADC1) |
+| Libres | 6, 7 | IO3 (démarrage), IO43 (journal de démarrage) et IO44 à éviter |
+
+Boutons auxiliaires : P0 à P3 d'un PCF8574 (contact vers GND), détecté au démarrage.
+
+Points à vérifier sur ta carte :
+- **5 V du joystick** : en hôte, c'est la carte qui alimente la prise USB-C. Mesure si la
+  broche 5V est reliée directement au VBUS de la prise ou à travers une diode. Avec une diode,
+  il faut un adaptateur OTG avec entrée d'alimentation, ou ponter la diode.
+- **Module ELRS** : il tire jusqu'à 1 A selon la puissance d'émission. Prévois un 5 V solide
+  (élévateur depuis la batterie 1S, sur la broche 5V), et vérifie l'ordre des broches de ton module.
+- **Brochage** des clones : comparer avec la sérigraphie de la carte.
+
+## Câblage (ESP32-S3 DevKitC-1 N16R8)
 
 | Fonction | GPIO | Remarque |
 |---|---|---|
@@ -123,8 +163,11 @@ ou brouillée, c'est un SSD1306 : mettre `OLED_IS_SH1106` à `0` dans `pins.h`.
 
 ```bash
 cd controller
-pio run -t upload -t monitor
+pio run -e esp32-s3-devkitc-1 -t upload -t monitor   # DevKitC-1
+pio run -e supermini -t upload                       # S3 Super Mini (maintenir BOOT au branchement)
 ```
+
+Les deux firmwares sont aussi compilés par GitHub Actions et proposés sur la page de flash du site.
 
 Au premier `pio run`, PlatformIO télécharge ESP-IDF et le composant `espressif/usb_host_hid`.
 ESP-IDF 5.2 ou plus récent est nécessaire (nouveau pilote I2C).

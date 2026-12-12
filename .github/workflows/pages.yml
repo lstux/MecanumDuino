@@ -33,7 +33,7 @@ jobs:
         run: |
           python -m pip install --upgrade platformio markdown
           pio run -e esp32-s3-devkitc-1
-          if [ -f controller/platformio.ini ]; then pio run -d controller -e esp32-s3-devkitc-1; fi
+          if [ -f controller/platformio.ini ]; then pio run -d controller -e esp32-s3-devkitc-1 -e supermini; fi
       - name: Assemble le site (pages et flash en ligne)
         run: tools/build_site.sh
       - uses: actions/upload-pages-artifact@v3

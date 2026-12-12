@@ -1,5 +1,6 @@
-# Flash 16 Mo, partition « une seule appli » de 1,5 Mo
-CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+# Flash déclarée à 4 Mo pour les deux cartes (Super Mini : 4 Mo ; le DevKit N16R8 en a 16,
+# inutiles ici) et partition « une seule appli » de 1,5 Mo
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
 CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
 

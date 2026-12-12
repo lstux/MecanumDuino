@@ -1,5 +1,5 @@
-// Entrées câblées sur la télécommande : croix 5 directions, boutons auxiliaires,
-// potentiomètres (ADC interne) et manches sur ADS1115.
+// Entrées câblées sur la télécommande : croix 5 directions, boutons auxiliaires (GPIO ou
+// extension PCF8574), potentiomètres (ADC interne) et manches sur ADS1115.
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
@@ -18,7 +18,9 @@ typedef enum {
 typedef struct {
     uint16_t buttons;            // bit n = bouton n enfoncé (button_id_t)
     uint16_t pot[N_POTS];        // 0..4095
+    bool     pot_present[N_POTS];// potentiomètre câblé (broche définie dans pins.h)
     bool     ads_present;
+    bool     exp_present;        // extension d'E/S PCF8574 détectée (boutons AUX sur P0..P3)
     int16_t  ads[N_ADS_CH];      // brut ADS1115, gain ±4,096 V : 3,3 V ≈ 26400
     uint8_t  presses[BTN_COUNT]; // compteur d'appuis (déborde à 255 -> 0), pour détecter
                                  // les appuis sans consommer la file de l'interface

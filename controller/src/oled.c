@@ -46,8 +46,13 @@ esp_err_t oled_init(i2c_master_bus_handle_t bus)
         0x8D, 0x14,       // pompe de charge (SSD1306)
         0x20, 0x02,       // adressage par page
 #endif
+#if OLED_ROTATE_180
+        0xA0,             // colonnes dans l'ordre : écran monté tête en bas
+        0xC0,             // balayage COM normal
+#else
         0xA1,             // colonnes inversées
         0xC8,             // balayage COM inversé
+#endif
         0xDA, 0x12,       // configuration des broches COM
         0x81, 0xCF,       // contraste
         0xD9, 0xF1,       // précharge

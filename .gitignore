@@ -10,3 +10,7 @@ _attic/
 
 # Site GitHub Pages (tools/build_site.sh)
 _site/
+
+# Configurations ESP-IDF générées par environnement (télécommande)
+controller/sdkconfig.*
+!controller/sdkconfig.defaults

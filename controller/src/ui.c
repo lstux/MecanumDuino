@@ -106,7 +106,8 @@ static void page_local(const local_state_t *l)
     for (int i = 0; i < N_POTS; i++) {
         snprintf(buf, sizeof(buf), "P%d", i + 1);
         oled_text(0, 10 + i * 9, buf);
-        draw_hbar(14, 10 + i * 9, 70, 7, l->pot[i], 4095);
+        if (l->pot_present[i]) draw_hbar(14, 10 + i * 9, 70, 7, l->pot[i], 4095);
+        else                   oled_text(14, 10 + i * 9, "--");
     }
     if (l->ads_present) {
         for (int i = 0; i < N_ADS_CH; i++) {

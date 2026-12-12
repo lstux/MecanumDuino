@@ -30,6 +30,9 @@ flash() {
 }
 flash .pio/build/esp32-s3-devkitc-1 robot "MecanumDuino - robot" ESP32-S3
 if [ -f controller/platformio.ini ]; then
-  flash controller/.pio/build/esp32-s3-devkitc-1 controller "MecanumDuino - télécommande" ESP32-S3
+  flash controller/.pio/build/esp32-s3-devkitc-1 controller "MecanumDuino - télécommande (DevKitC-1)" ESP32-S3
+  if [ -d controller/.pio/build/supermini ]; then
+    flash controller/.pio/build/supermini controller-supermini "MecanumDuino - télécommande (S3 Super Mini)" ESP32-S3
+  fi
 fi
 echo "Site prêt dans _site/"
