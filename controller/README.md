@@ -43,8 +43,8 @@ du lien, l'armement, les voies 1 à 8 et la télémétrie du robot (batterie, LQ
 | 10, 11 | potentiomètres 1 et 2 |
 | 12 à 16 | boutons 5 à 9 du joystick, sinon centre |
 
-La table est dans `channels.c` (`g_ch_map` : source, numéro, inversion), prête pour un menu.
-Calibration des manches ADS1115 : constantes `ADS_CAL_*` du même fichier.
+La table par défaut est dans `channels.c` (source, numéro, inversion). Elle se modifie, avec la
+calibration des manches ADS1115, depuis la page « Config BLE » du site (voir plus bas).
 
 **Armement** : refusé si les gaz dépassent 10 % ou s'il n'y a aucune source pour les manches
 (ni joystick, ni ADS1115). Désarmement automatique si cette source disparaît, ou si le robot
@@ -80,6 +80,20 @@ Déroulement :
   Sans télémétrie pendant 2 s, elle repasse en broadcast.
 - Le robot ignore toute trame dont le bind_id ne correspond pas. Il passe en failsafe
   (moteurs coupés, désarmé) après 200 ms sans trame RC valide.
+
+## Configuration en Bluetooth (page « Config BLE »)
+
+La page [`docs/config/`](../docs/config/index.html) du site se connecte à la télécommande en
+**Web Bluetooth** (Chrome ou Edge, sur ordinateur ou Android ; ni Firefox, ni iPhone).
+Elle affiche l'état en direct (voies, joystick, boutons, ADS1115, télémétrie du robot) et permet
+de changer la source de chaque voie, son inversion et la calibration des manches ADS1115.
+« Appliquer » prend effet tout de suite ; « Enregistrer » le garde en NVS. Le mode démo
+(`config/index.html?demo`) simule une télécommande pour essayer la page sans matériel.
+
+Le BLE partage la radio avec ESP-NOW : la télécommande n'est visible (« MecaRC-XXXX ») que
+**désarmée**, au bout d'une minute ou tout de suite après un **appui de 2 s sur BOOT ou OK**.
+L'écran affiche « bt » (visible) ou « BT » (connectée). À l'armement, la connexion est coupée,
+et toute écriture est refusée tant qu'elle est armée. Détail du service GATT : `src/ble_config.h`.
 
 ## Deux cartes possibles
 
@@ -182,8 +196,9 @@ ESP-IDF 5.2 ou plus récent est nécessaire (nouveau pilote I2C).
 | `local_inputs.c` | boutons (anti-rebond), potentiomètres, ADS1115 — scrutation toutes les 2 ms |
 | `oled.c` | pilote SH1106/SSD1306 et dessin (texte 5×7, rectangles, barres) |
 | `ui.c` | pages de l'écran |
-| `channels.c` | mixage des entrées en 16 voies CRSF, armement |
+| `channels.c` | mixage des entrées en 16 voies CRSF, armement, configuration en NVS |
 | `espnow_link.c` | Wi-Fi + ESP-NOW : envoi 100 Hz, télémétrie, apprentissage de la MAC du robot |
+| `ble_config.c` | service BLE de configuration (NimBLE), activé seulement désarmée |
 | `../common/espnow_proto.h` | format des paquets, partagé avec le robot |
 
 Les tâches USB tournent sur le cœur 0. Les entrées locales, l'interface et l'envoi ESP-NOW

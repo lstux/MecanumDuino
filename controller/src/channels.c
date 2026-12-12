@@ -191,7 +191,7 @@ void channels_set_config(const ch_config_t *in)
 }
 
 // Enregistrement : octet de version puis la structure (même firmware des deux côtés)
-typedef struct __attribute__((packed)) {
+typedef struct {
     uint8_t     version;
     ch_config_t cfg;
 } nvs_blob_t;
