@@ -9,6 +9,9 @@ version="${FW_VERSION:-$(date -u +%Y.%m.%d)-$(git rev-parse --short HEAD 2>/dev/
 
 python3 tools/site/build.py _site
 
+# Démo de l'interface tablette (robot simulé quand la page est servie par GitHub Pages)
+mkdir -p _site/app && cp -r data/. _site/app/
+
 tmp="$(mktemp -d)"
 npm install --prefix "$tmp" --no-save --ignore-scripts --no-fund --no-audit --loglevel=error esp-web-tools@10.5.2 >/dev/null
 cp -r "$tmp/node_modules/esp-web-tools/dist/web" _site/flash/esp-web-tools
@@ -25,7 +28,9 @@ flash() {
   local build="$1" out="_site/flash/$2"
   mkdir -p "$out"
   cp "$build/bootloader.bin" "$build/partitions.bin" "$build/firmware.bin" "$out/"
-  BOOT_APP0="$boot_app0" python3 tools/site/manifest.py "$out" "$3" "$4" "$version"
+  local fs=""
+  if [ -f "$build/littlefs.bin" ]; then cp "$build/littlefs.bin" "$out/"; fs="$out/littlefs.bin"; fi
+  BOOT_APP0="$boot_app0" FS_IMAGE="$fs" python3 tools/site/manifest.py "$out" "$3" "$4" "$version"
   echo "$3 : version $version"
 }
 flash .pio/build/esp32-s3-devkitc-1 robot "MecanumDuino - robot" ESP32-S3

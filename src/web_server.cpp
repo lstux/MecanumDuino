@@ -3,6 +3,7 @@
 #include <ESPAsyncWebServer.h>
 #include <ArduinoJson.h>
 #include <Update.h>
+#include <LittleFS.h>
 #include <AlfredoCRSF.h>
 #include "config.h"
 #include "control.h"
@@ -209,8 +210,11 @@ static void setup_api() {
         update_error = "";
         if (control_armed()) { update_error = "robot arme"; return; }
         control_lock(true);
-        Serial.printf("Mise a jour : %s\n", filename.c_str());
-        if (!Update.begin(UPDATE_SIZE_UNKNOWN)) { update_error = Update.errorString(); return; }
+        // ?fs=1 : image LittleFS de l'interface (littlefs.bin), sinon le firmware
+        bool fs = req->hasParam("fs");
+        Serial.printf("Mise a jour %s : %s\n", fs ? "de l'interface" : "du firmware", filename.c_str());
+        if (fs) LittleFS.end();
+        if (!Update.begin(UPDATE_SIZE_UNKNOWN, fs ? U_SPIFFS : U_FLASH)) { update_error = Update.errorString(); return; }
       }
       if (!Update.isRunning()) return;
       if (Update.write(data, len) != len) { update_error = Update.errorString(); Update.abort(); return; }
@@ -224,10 +228,19 @@ static void setup_api() {
 void web_server_begin() {
   ws.onEvent(on_ws_event);
   server.addHandler(&ws);
-  server.on("/", HTTP_GET, [](AsyncWebServerRequest *req) {
+  // Ancienne page, toujours disponible (et page d'accueil si l'interface n'est pas flashée)
+  server.on("/classic", HTTP_GET, [](AsyncWebServerRequest *req) {
     req->send(200, "text/html", WEB_PAGE);
   });
   setup_api();
+  // Interface tablette (PWA) depuis LittleFS, partition « spiffs » (image construite depuis data/)
+  bool ui = LittleFS.begin(false, "/littlefs", 10, "spiffs") && LittleFS.exists("/index.html");
+  if (ui) {
+    server.serveStatic("/", LittleFS, "/").setDefaultFile("index.html").setCacheControl("no-cache");
+  } else {
+    Serial.println("Interface tablette absente de LittleFS : ancienne page sur /");
+    server.on("/", HTTP_GET, [](AsyncWebServerRequest *req) { req->send(200, "text/html", WEB_PAGE); });
+  }
   server.onNotFound([](AsyncWebServerRequest *req) { req->send(404, "text/plain", "Not found"); });
   server.begin();
 }

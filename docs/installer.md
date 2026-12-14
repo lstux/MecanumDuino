@@ -21,11 +21,34 @@ relâche **RESET** puis **BOOT**, et recommence. À la fin, appuie sur **RESET**
 Le firmware proposé est compilé automatiquement par GitHub Actions à chaque modification
 de la branche `main`. La télécommande apparaît sur la page quand son code est dans `main`.
 
+## Interface tablette (application)
+
+Le robot sert lui-même son interface de pilotage : ouvre **http://mecanum.local** (ou
+**http://192.168.4.1** sur son point d'accès) dans Chrome sur la tablette Android. Elle est
+pensée pour une tablette en paysage, sous l'écran du retour vidéo : radar lidar, jauges,
+un joystick de chaque côté, bras et caméra, réglages (thème Néon, Steampunk ou Sombre).
+Une [démo avec un robot simulé](app/index.html) tourne aussi sur ce site.
+
+![Interface tablette, thème Néon](images/app-tablette-neon.jpg)
+
+![Interface tablette, thème Steampunk](images/app-tablette-steampunk.jpg)
+
+Pour l'**installer comme une application** (plein écran, icône, démarrage même sans réseau),
+Chrome exige une adresse sûre. Le robot n'a pas de HTTPS : une seule fois sur la tablette,
+ouvre `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, mets
+`http://mecanum.local,http://192.168.4.1`, passe le réglage à *Enabled* et relance Chrome.
+Ensuite : menu de Chrome → « Installer l'application ». Sans ce réglage, « Ajouter à l'écran
+d'accueil » crée un simple raccourci.
+
+L'interface est dans une image LittleFS séparée du firmware : la page de flash installe les deux.
+L'ancienne page reste disponible sur `/classic`.
+
 ## Mise à jour sans fil (robot)
 
 Une fois le robot installé, la page web du robot (http://mecanum.local, ou http://192.168.4.1
 en point d'accès) permet d'envoyer un `firmware.bin`. Il est téléchargeable depuis les
-artefacts du workflow « Firmware » sur GitHub (onglet Actions).
+artefacts du workflow « Firmware » sur GitHub (onglet Actions). Dans l'app tablette
+(Réglages → Système), le même champ accepte aussi `littlefs.bin` pour mettre à jour l'interface.
 
 ## Depuis les sources (PlatformIO)
 

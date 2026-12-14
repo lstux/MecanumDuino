@@ -13,6 +13,9 @@ Voir [docs/hardware.md](docs/hardware.md) pour le brochage et les points connus.
 Le dossier [`controller/`](controller/README.md) contient une télécommande DIY (projet
 PlatformIO séparé, ESP32-S3 + joystick USB), prévue pour piloter le robot en ESP-NOW ou via un module ELRS.
 
+**Interface tablette** : le robot sert une application de pilotage (PWA) sur http://mecanum.local,
+à installer sur une tablette Android ; [démo en ligne](https://lstux.github.io/MecanumDuino/app/).
+
 **Site du projet et flash en ligne** : https://lstux.github.io/MecanumDuino/ — le firmware
 compilé depuis `main` s'installe depuis Chrome ou Edge, sans outil à installer
 (voir [docs/installer.md](docs/installer.md)).
@@ -52,8 +55,10 @@ Par priorité : **ELRS**, puis **ESP-NOW** (télécommande de `controller/`), pu
 Si la radio ELRS n'est pas connectée 5 s après le démarrage, le Wi-Fi s'active :
 connexion au meilleur réseau mémorisé (5 max), sinon point d'accès
 `MecanumDuino-XXXX` (mot de passe `mecanumduino`). Page sur http://mecanum.local
-(ou http://192.168.4.1 en point d'accès) : télécommande virtuelle, réseaux Wi-Fi,
-mise à jour du firmware.
+(ou http://192.168.4.1 en point d'accès) : interface tablette (radar lidar, jauges, deux
+joysticks, bras et caméra, Wi-Fi, mises à jour, thèmes Néon / Steampunk / Sombre), installable
+comme application (voir [docs/installer.md](docs/installer.md)). Ancienne page sur `/classic`.
+Après une modification de `data/` : `pio run -t uploadfs`.
 
 - Une radio (ELRS ou ESP-NOW) reste prioritaire sur le web : dès qu'elle est connectée, le web passe en lecture seule.
 - Sans commande web pendant 300 ms, les moteurs s'arrêtent ; après 2 s, le robot est désarmé.

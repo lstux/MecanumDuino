@@ -5,13 +5,15 @@ Usage : manifest.py <dossier> <nom> <famille de puce> <version>
 Le dossier contient bootloader.bin, partitions.bin et firmware.bin. Si la table a une
 partition otadata et que BOOT_APP0 (variable d'environnement) désigne boot_app0.bin, il est
 copié et flashé dessus : l'appareil redémarre alors sur la première appli (ota_0).
+Si FS_IMAGE désigne une image de système de fichiers (littlefs.bin, déjà copiée dans le dossier),
+elle est flashée sur la partition de données « spiffs » (sous-type 0x82, utilisé aussi par LittleFS).
 """
 import hashlib, json, os, shutil, struct, sys
 
 out, name, chip, version = sys.argv[1:5]
 table = open(os.path.join(out, "partitions.bin"), "rb").read()
 
-app = otadata = None
+app = otadata = fsdata = None
 for i in range(0, len(table), 32):
     entry = table[i:i + 32]
     if len(entry) < 32 or entry[:2] != b"\xaa\x50":  # fin de table (0xFF) ou somme MD5 (0xEBEB)
@@ -21,6 +23,8 @@ for i in range(0, len(table), 32):
         app = offset
     elif ptype == 1 and subtype == 0:  # data / ota
         otadata = offset
+    elif ptype == 1 and subtype == 0x82 and fsdata is None:  # data / spiffs (LittleFS aussi)
+        fsdata = offset
 if app is None:
     sys.exit(f"{out}/partitions.bin : aucune partition d'application")
 
@@ -34,6 +38,11 @@ if otadata is not None:
     shutil.copy(boot_app0, os.path.join(out, "boot_app0.bin"))
     parts.append({"path": "boot_app0.bin", "offset": otadata})
 parts.append({"path": "firmware.bin", "offset": app})
+fs_image = os.environ.get("FS_IMAGE")
+if fs_image:
+    if fsdata is None:
+        sys.exit("FS_IMAGE fourni mais pas de partition spiffs dans la table")
+    parts.append({"path": os.path.basename(fs_image), "offset": fsdata})
 
 fw = open(os.path.join(out, "firmware.bin"), "rb").read()
 manifest = {
