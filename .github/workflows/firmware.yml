@@ -6,6 +6,7 @@ on:
       - "src/**"
       - "include/**"
       - "lib/**"
+      - "data/**"
       - "common/**"
       - "controller/**"
       - "platformio.ini"
@@ -15,6 +16,7 @@ on:
       - "src/**"
       - "include/**"
       - "lib/**"
+      - "data/**"
       - "common/**"
       - "controller/**"
       - "platformio.ini"
@@ -64,11 +66,15 @@ jobs:
         run: python -m pip install --upgrade platformio
       - name: Compile
         if: steps.present.outputs.ok == 'true'
-        run: pio run -d ${{ matrix.dir }} -e ${{ matrix.env }}
+        run: |
+          pio run -d ${{ matrix.dir }} -e ${{ matrix.env }}
+          # Interface tablette (robot) : image LittleFS de data/
+          if [ -d "${{ matrix.dir }}/data" ]; then pio run -d ${{ matrix.dir }} -e ${{ matrix.env }} -t buildfs; fi
       - name: Tailles
         if: steps.present.outputs.ok == 'true'
         run: ls -l $BUILD/*.bin
       - uses: actions/upload-artifact@v4
+        # littlefs.bin n'existe que pour le robot : pas d'erreur s'il manque
         if: steps.present.outputs.ok == 'true'
         with:
           name: firmware-${{ matrix.name }}
@@ -76,3 +82,4 @@ jobs:
             ${{ env.BUILD }}/firmware.bin
             ${{ env.BUILD }}/partitions.bin
             ${{ env.BUILD }}/bootloader.bin
+            ${{ env.BUILD }}/littlefs.bin

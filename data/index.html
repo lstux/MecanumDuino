@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr" data-theme="neon">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#04070c">
+<meta name="mobile-web-app-capable" content="yes">
+<title>MecanumDuino</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <svg class="logo" viewBox="0 0 28 28" aria-hidden="true"><rect x="7" y="5" width="14" height="18" rx="3"/><rect x="2" y="4" width="4" height="8" rx="1.5"/><rect x="22" y="4" width="4" height="8" rx="1.5"/><rect x="2" y="16" width="4" height="8" rx="1.5"/><rect x="22" y="16" width="4" height="8" rx="1.5"/></svg>
+  <h1>MECANUMDUINO</h1>
+  <span id="armBadge" class="badge">—</span>
+  <span id="srcLine" class="muted"></span>
+  <span class="spacer"></span>
+  <span id="wifiLine" class="muted hide-narrow"></span>
+  <span id="conn" class="dot" title="Liaison avec le robot"></span>
+  <button id="stop" class="stop">STOP</button>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main>
+  <!-- ======================= PILOTAGE ======================= -->
+  <section class="view pilot" data-view="pilot">
+    <div class="panel side" id="sideMove">
+      <h2>DÉPLACEMENT</h2>
+      <div class="seg" role="radiogroup" aria-label="Vitesse maximale">
+        <button data-speed="0.35" role="radio">Lent</button>
+        <button data-speed="0.65" role="radio">Normal</button>
+        <button data-speed="1" role="radio">Rapide</button>
+      </div>
+      <div class="padwrap"><div class="pad" id="padMove" aria-label="Joystick de déplacement"><i class="ring"></i><i class="cross v"></i><i class="cross h"></i><i class="knob"></i></div></div>
+      <p class="hint">Avant · côtés · diagonales</p>
+    </div>
+
+    <div class="center">
+      <div class="panel radarbox">
+        <div class="rowline"><h2>LIDAR</h2><span class="muted">Obstacle devant <strong id="front" class="big">—</strong></span></div>
+        <canvas id="radar" aria-label="Radar lidar vu de dessus"></canvas>
+      </div>
+      <div class="gauges">
+        <div class="panel gauge" id="gBat"><svg viewBox="0 0 160 92" role="img"><path class="r" d="M10 80A70 70 0 0 1 23.4 38.8"/><path class="o" d="M23.4 38.8A70 70 0 0 1 80 10"/><path class="g" d="M80 10A70 70 0 0 1 150 80"/><line class="needle" x1="80" y1="80" x2="80" y2="24"/><circle cx="80" cy="80" r="6"/></svg><b>—</b><span>BATTERIE</span></div>
+        <div class="panel gauge" id="gSig"><svg viewBox="0 0 160 92" role="img"><path class="r" d="M10 80A70 70 0 0 1 23.4 38.8"/><path class="o" d="M23.4 38.8A70 70 0 0 1 80 10"/><path class="g" d="M80 10A70 70 0 0 1 150 80"/><line class="needle" x1="80" y1="80" x2="80" y2="24"/><circle cx="80" cy="80" r="6"/></svg><b>—</b><span>SIGNAL</span></div>
+        <div class="panel gauge" id="gObs"><svg viewBox="0 0 160 92" role="img"><path class="r" d="M10 80A70 70 0 0 1 23.4 38.8"/><path class="o" d="M23.4 38.8A70 70 0 0 1 80 10"/><path class="g" d="M80 10A70 70 0 0 1 150 80"/><line class="needle" x1="80" y1="80" x2="80" y2="24"/><circle cx="80" cy="80" r="6"/></svg><b>—</b><span>OBSTACLE</span></div>
+      </div>
+    </div>
+
+    <div class="panel side" id="sideTurn">
+      <h2>ROTATION</h2>
+      <button id="armBtn" class="arm"><span class="fill"></span><span class="label">Maintenir 2 s pour armer</span></button>
+      <div class="padwrap"><div class="pad horiz" id="padTurn" aria-label="Joystick de rotation"><i class="cross h"></i><svg class="arrows" viewBox="0 0 200 32" aria-hidden="true"><path d="M14 16H2M8 8L2 16L8 24"/><path d="M186 16H198M192 8L198 16L192 24"/></svg><i class="knob"></i></div></div>
+      <p class="hint">Tourner sur place</p>
+    </div>
+  </section>
+
+  <!-- ======================= LIDAR ======================= -->
+  <section class="view lidar" data-view="lidar" hidden>
+    <div class="panel radarbig">
+      <canvas id="radarBig" aria-label="Radar lidar détaillé"></canvas>
+    </div>
+    <div class="panel opts">
+      <h2>LIDAR</h2>
+      <p id="lidarStat" class="muted">—</p>
+      <label>Portée <select id="lRange"><option value="1">1 m</option><option value="2">2 m</option><option value="4">4 m</option><option value="8">8 m</option></select></label>
+      <label>Secteur avant <select id="lSec"><option value="15">± 15°</option><option value="30">± 30°</option><option value="45">± 45°</option></select></label>
+      <label>Rotation du lidar <select id="lRot"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+      <label class="check"><input type="checkbox" id="lMir"> Miroir (sens de rotation inversé)</label>
+      <p id="lidarHover" class="muted">&nbsp;</p>
+    </div>
+  </section>
+
+  <!-- ======================= BRAS / CAMÉRA ======================= -->
+  <section class="view armview" data-view="arm" hidden>
+    <div class="panel">
+      <h2>CAMÉRA</h2>
+      <div class="sliders" id="camSliders"></div>
+    </div>
+    <div class="panel">
+      <div class="rowline"><h2>BRAS 6 AXES</h2><span id="pcaLine" class="muted"></span></div>
+      <div class="sliders" id="armSliders"></div>
+      <div class="row"><button id="releaseAll" class="btn ghost">Relâcher tous les servos</button></div>
+      <p class="muted">Impulsions en µs (500 à 2500). Refusé tant qu'une radio a la main.</p>
+    </div>
+  </section>
+
+  <!-- ======================= RÉGLAGES ======================= -->
+  <section class="view settings" data-view="settings" hidden>
+    <div class="panel">
+      <h2>THÈME</h2>
+      <div class="themes" role="radiogroup" aria-label="Thème">
+        <button data-theme-pick="neon" role="radio"><i class="sw neon"></i>Néon</button>
+        <button data-theme-pick="steampunk" role="radio"><i class="sw steampunk"></i>Steampunk</button>
+        <button data-theme-pick="sombre" role="radio"><i class="sw sombre"></i>Sombre</button>
+      </div>
+      <h2 class="sp">PILOTAGE</h2>
+      <label class="check"><input type="checkbox" id="optSwap"> Inverser les joysticks (rotation à gauche, déplacement à droite)</label>
+      <label class="check"><input type="checkbox" id="optWake" checked> Garder l'écran allumé</label>
+      <div class="row"><button id="fullscreen" class="btn ghost">Plein écran</button></div>
+    </div>
+
+    <div class="panel">
+      <h2>WI-FI DU ROBOT</h2>
+      <p id="wifiCur" class="muted">—</p>
+      <ul id="wifiSaved" class="list"></ul>
+      <form id="wifiAdd" class="form">
+        <label>Réseau <input name="ssid" list="wifiScanList" autocomplete="off" required></label>
+        <datalist id="wifiScanList"></datalist>
+        <label>Mot de passe <input name="pass" type="password" autocomplete="off"></label>
+        <div class="row"><button class="btn">Ajouter</button><button type="button" id="wifiScan" class="btn ghost">Chercher les réseaux</button></div>
+      </form>
+      <p id="wifiMsg" class="muted"></p>
+    </div>
+
+    <div class="panel">
+      <h2>SYSTÈME</h2>
+      <p id="sysInfo" class="muted">—</p>
+      <form id="updForm" class="form">
+        <label>Firmware (firmware.bin) ou interface (littlefs.bin) <input type="file" name="file" accept=".bin" required></label>
+        <div class="row"><button class="btn">Mettre à jour</button></div>
+        <progress id="updProg" max="100" value="0" hidden></progress>
+      </form>
+      <p id="updMsg" class="muted"></p>
+      <p class="muted"><a href="classic">Ancienne interface</a> · <a href="https://lstux.github.io/MecanumDuino/" target="_blank" rel="noopener">Site du projet</a></p>
+      <h2 class="sp">INSTALLER SUR LA TABLETTE</h2>
+      <p class="muted" id="installHelp"></p>
+      <div class="row"><button id="installBtn" class="btn" hidden>Installer l'application</button></div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Écrans">
+  <button data-tab="pilot">PILOTAGE</button>
+  <button data-tab="lidar">LIDAR</button>
+  <button data-tab="arm">BRAS · CAMÉRA</button>
+  <button data-tab="settings">RÉGLAGES</button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>

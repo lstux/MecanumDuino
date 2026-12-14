@@ -14,6 +14,9 @@ Lidar YDLidar en série. Le README et `docs/` décrivent l'état actuel ; `docs/
   S3 Super Mini (envs PlatformIO, brochage par `BOARD_*` dans `controller/src/pins.h`).
   Plan de câblage Super Mini : `docs/telecommande-supermini.json` (ProtoBoardDesigner, dépôt lstux/WebApps). `common/espnow_proto.h` :
   protocole partagé robot / télécommande.
+- `data/` : **interface tablette** (PWA : HTML/CSS/JS sans dépendance, 3 thèmes, polices OFL dans
+  `data/fonts/`), image LittleFS servie par le robot (`pio run -t uploadfs`) ; mode démo (robot simulé)
+  sur le site (`/app/`) ou avec `?demo`. Penser à changer `VERSION` dans `data/sw.js` à chaque modif.
 - `docs/` : documentation publiée sur le site (Markdown → HTML), images dans `docs/images/`,
   page de flash en ligne dans `docs/flash/`.
 - `tools/` : outils lidar (`lidar_viewer.html`, `lidar_ydlidar.py`) et génération du site

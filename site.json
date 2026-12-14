@@ -14,6 +14,10 @@
       "src": "docs/installer.md"
     },
     {
+      "title": "App tablette",
+      "url": "app/index.html"
+    },
+    {
       "title": "Matériel",
       "src": "docs/hardware.md"
     },
