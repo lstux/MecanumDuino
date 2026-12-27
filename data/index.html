@@ -105,6 +105,18 @@
     </div>
 
     <div class="panel">
+      <h2>MOTEURS</h2>
+      <p class="muted">Robot sur cale. « Essayer » fait tourner la roue 0,7 s en marche avant : elle doit tourner
+        dans le sens qui fait avancer le robot, et son compteur doit augmenter. Sinon, inverse le moteur ou
+        l'encodeur. Réglages gardés dans le robot, modifiables seulement désarmé.</p>
+      <table class="motors">
+        <thead><tr><th>Roue</th><th>Moteur inversé</th><th>Encodeur inversé</th><th>Compteur</th><th></th></tr></thead>
+        <tbody id="motorRows"></tbody>
+      </table>
+      <p id="motorMsg" class="muted"></p>
+    </div>
+
+    <div class="panel">
       <h2>WI-FI DU ROBOT</h2>
       <p id="wifiCur" class="muted">—</p>
       <ul id="wifiSaved" class="list"></ul>

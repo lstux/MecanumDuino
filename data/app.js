@@ -100,6 +100,7 @@ function render() {
   $('sysInfo').innerHTML = connected ? `Allumé depuis ${Math.floor(up / 3600)} h ${Math.floor(up / 60) % 60} min · encodeurs ${(st.enc || []).join(' / ')}<br>`
     + `Lidar : ${l.ok ? `${l.rps} tr/s, ${l.pts} points` : 'absent'} · mode test : ${st.test ? 'oui' : 'non'}` : 'Robot hors ligne';
   if (view === 'lidar') lidarStat();
+  if (view === 'settings') renderMotors();
 }
 function esc(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
 
@@ -108,7 +109,7 @@ function show(v) {
   view = v;
   document.querySelectorAll('.view').forEach((s) => { s.hidden = s.dataset.view !== v; });
   document.querySelectorAll('.tabs button').forEach((b) => { if (b.dataset.tab === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  if (v === 'settings') loadWifi();
+  if (v === 'settings') { loadWifi(); loadMotors(); }
   requestAnimationFrame(drawRadars);
 }
 document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => show(b.dataset.tab); });
@@ -302,6 +303,41 @@ async function keepAwake() {
 }
 document.addEventListener('visibilitychange', keepAwake);
 
+// Moteurs : sens des moteurs et des encodeurs, essai d'une roue
+const WHEELS = ['avant gauche', 'arrière gauche', 'arrière droite', 'avant droite'];   // d'après le mixage du firmware
+let motorCfg = null;
+const motorRows = WHEELS.map((pos, i) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><b>M${i + 1}</b><small>${pos}</small></td><td><input type="checkbox" aria-label="Moteur M${i + 1} inversé"></td>`
+    + `<td><input type="checkbox" aria-label="Encodeur M${i + 1} inversé"></td><td>—</td><td><button class="btn ghost">Essayer</button></td>`;
+  const [mot, enc] = tr.querySelectorAll('input');
+  mot.onchange = enc.onchange = () => saveMotors();
+  tr.querySelector('button').onclick = async () => {
+    try { await api('/api/motortest', {n: i + 1, dir: 1}); $('motorMsg').textContent = `M${i + 1} en marche avant pendant 0,7 s.`; }
+    catch (e) { $('motorMsg').textContent = 'Refusé : ' + e.message; }
+  };
+  $('motorRows').append(tr);
+  return {mot, enc, count: tr.children[3], btn: tr.querySelector('button')};
+});
+async function loadMotors() {
+  try {
+    motorCfg = await api('/api/motors');
+    motorRows.forEach((r, i) => { r.mot.checked = !!motorCfg.motors[i]; r.enc.checked = !!motorCfg.encoders[i]; });
+  } catch (e) { $('motorMsg').textContent = 'Lecture impossible : ' + e.message; }
+}
+async function saveMotors() {
+  const mask = (k) => motorRows.reduce((m, r, i) => m | (r[k].checked ? 1 << i : 0), 0);
+  try { await api('/api/motors', {motors: mask('mot'), encoders: mask('enc')}); $('motorMsg').textContent = 'Enregistré dans le robot.'; }
+  catch (e) { $('motorMsg').textContent = 'Refusé : ' + e.message; loadMotors(); }
+}
+function renderMotors() {
+  const locked = !connected || st.armed || radioActive() || st.test;
+  motorRows.forEach((r, i) => {
+    r.mot.disabled = r.enc.disabled = r.btn.disabled = locked;
+    r.count.textContent = st.enc ? st.enc[i] : '—';
+  });
+}
+
 // Wi-Fi
 async function loadWifi() {
   try {
@@ -370,7 +406,7 @@ if ('serviceWorker' in navigator && window.isSecureContext && location.protocol 
 
 // =================== mode démo : robot simulé ===================
 // Pièce de 4 x 3 m avec un meuble ; le robot se déplace d'après les commandes de la tablette.
-const sim = {x: 1.2, y: 1.6, th: 0, armed: false, lastDrive: 0, bat: 7.9, t: 0};
+const sim = {x: 1.2, y: 1.6, th: 0, armed: false, lastDrive: 0, bat: 7.9, t: 0, enc: [0, 0, 0, 0], inv: [1, 1, 0, 0], encInv: [0, 0, 0, 0]};
 const WALLS = [[0, 0, 4, 0], [4, 0, 4, 3], [4, 3, 0, 3], [0, 3, 0, 0], [2.4, 0.9, 3.1, 0.9], [3.1, 0.9, 3.1, 1.5], [3.1, 1.5, 2.4, 1.5], [2.4, 1.5, 2.4, 0.9]];
 function simLidar() {
   const out = new Array(360).fill(0);
@@ -393,7 +429,7 @@ function simStatus() {
   for (let a = -15; a <= 15; a++) { const d = l[(a + 360) % 360]; if (d && (!front || d < front)) front = d; }
   const pct = Math.round(Math.max(0, Math.min(100, ((sim.bat - 6.6) / 1.8) * 100)));
   return {bat: sim.bat.toFixed(2), bat_pct: pct, src: sim.armed ? 'web' : 'none', armed: sim.armed, test: false,
-    elrs: {link: false}, espnow: {link: false, peer: ''}, enc: [0, 0, 0, 0].map(() => Math.round(sim.t * 37) % 10000), pca: true,
+    elrs: {link: false}, espnow: {link: false, peer: ''}, enc: sim.enc.map((c, i) => (sim.encInv[i] ? -c : c)), pca: true,
     lidar: {ok: true, rps: '6.5', pts: 412, front, front_deg: 0},
     wifi: {mode: 'sta', ssid: 'Maison', ip: '192.168.1.42', rssi: -48 - Math.round(Math.random() * 4)}, uptime: Math.round(sim.t) + 754};
 }
@@ -429,6 +465,14 @@ async function demoApi(path, data) {
   if (path === '/api/lidar') return simLidar();
   if (path === '/api/stop') { sim.armed = false; return {ok: true}; }
   if (path === '/api/servo') return {ok: true};
+  if (path === '/api/motors' && !data) return {motors: sim.inv.slice(), encoders: sim.encInv.slice()};
+  if (path === '/api/motors') { if (sim.armed) throw new Error('robot armé'); sim.inv = [0, 1, 2, 3].map((i) => (+data.motors >> i) & 1); sim.encInv = [0, 1, 2, 3].map((i) => (+data.encoders >> i) & 1); return {ok: true}; }
+  if (path === '/api/motortest') {
+    if (sim.armed) throw new Error('robot armé');
+    const i = +data.n - 1, t0 = performance.now();
+    const spin = setInterval(() => { sim.enc[i] += 23; if (performance.now() - t0 > 700) clearInterval(spin); }, 50);
+    return {ok: true};
+  }
   if (path === '/api/wifi') return {saved: demoNets.slice(), max: 5};
   if (path === '/api/wifi/add') { if (!data.ssid) throw new Error('SSID vide'); demoNets.push(data.ssid); return {ok: true}; }
   if (path === '/api/wifi/del') { demoNets.splice(+data.i, 1); return {ok: true}; }

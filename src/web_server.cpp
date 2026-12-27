@@ -130,6 +130,42 @@ static void setup_api() {
     send_result(req, !(on && test_mode_active()) && control_web_arm(on), refusal());
   });
 
+  // Sens des moteurs et des encodeurs : masques de 4 bits (bit 0 = M1)
+  server.on("/api/motors", HTTP_GET, [](AsyncWebServerRequest *req) {
+    JsonDocument doc;
+    JsonArray m = doc["motors"].to<JsonArray>(), e = doc["encoders"].to<JsonArray>();
+    for (int i = 0; i < 4; i++) {
+      m.add((mecanum_motor_inverted() >> i) & 1);
+      e.add((mecanum_encoder_inverted() >> i) & 1);
+    }
+    String out;
+    serializeJson(doc, out);
+    req->send(200, "application/json", out);
+  });
+  // Modifiable seulement desarme, sans radio et hors mode test
+  auto motors_refusal = []() -> const char * {
+    if (control_armed()) return "robot arme";
+    if (crsf.isLinkUp() || espnow_link_up()) return "radio active";
+    if (test_mode_active()) return "mode test actif";
+    return nullptr;
+  };
+  server.on("/api/motors", HTTP_POST, [motors_refusal](AsyncWebServerRequest *req) {
+    const char *why = motors_refusal();
+    if (why || !req->hasParam("motors", true) || !req->hasParam("encoders", true)) {
+      send_result(req, false, why ? why : "parametres motors et encoders attendus");
+      return;
+    }
+    mecanum_set_inverted(param(req, "motors").toInt(), param(req, "encoders").toInt());
+    send_result(req, true);
+  });
+  server.on("/api/motortest", HTTP_POST, [motors_refusal](AsyncWebServerRequest *req) {
+    const char *why = motors_refusal();
+    int n = param(req, "n").toInt();
+    if (why || n < 1 || n > 4) { send_result(req, false, why ? why : "moteur 1 a 4"); return; }
+    mecanum_test_start(n, param(req, "dir").toInt() < 0 ? -1 : 1);
+    send_result(req, true);
+  });
+
   server.on("/api/stop", HTTP_POST, [](AsyncWebServerRequest *req) {
     control_web_disarm();
     send_result(req, true);

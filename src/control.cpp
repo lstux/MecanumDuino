@@ -149,7 +149,7 @@ void control_update(AlfredoCRSF &crsf) {
       break;
     default:
       radio_armed = false;
-      mecanum_failsafe();
+      if (!mecanum_test_running()) mecanum_failsafe();  // essai d'une roue depuis l'app
       break;
   }
 }

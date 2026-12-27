@@ -44,6 +44,9 @@ static void cmd_help() {
     "  enc                  compteurs encodeurs en continu (tourner les roues a la main, une touche pour arreter)\n"
     "  enc reset            remet les compteurs a 0\n"
     "  motor <1-4> <vit> [ms]  fait tourner un moteur (vit -255..255, defaut 1000 ms) puis affiche les encodeurs\n"
+    "  dir                  sens des moteurs et des encodeurs (enregistres dans le robot)\n"
+    "  dir <1-4>            inverse le sens du moteur n (la marche avant doit faire avancer le robot)\n"
+    "  encdir <1-4>         inverse le comptage de l'encodeur n (avant = compteur qui augmente)\n"
     "  drive                sequence avant/arriere/lateral/rotation via le mixage mecanum (ROUES LEVEES)\n"
     "  stop                 arrete tous les moteurs\n"
     "  crsf                 voies radio en continu (une touche pour arreter)\n"
@@ -99,6 +102,19 @@ static void cmd_motor(int n, int speed, int ms) {
   while (millis() - t0 < (unsigned long)ms && !key_pressed()) delay(5);
   mecanum_failsafe();
   print_counts("Encodeurs:");
+}
+
+static void cmd_dir(const char *what, int n) {
+  uint8_t m = mecanum_motor_inverted(), e = mecanum_encoder_inverted();
+  if (n >= 1 && n <= 4) {
+    if (!strcmp(what, "dir")) m ^= 1 << (n - 1); else e ^= 1 << (n - 1);
+    mecanum_set_inverted(m, e);
+  }
+  Serial.print("Moteurs   :");
+  for (int i = 0; i < 4; i++) Serial.printf("  M%d %s", i + 1, (m >> i) & 1 ? "inverse" : "normal ");
+  Serial.print("\nEncodeurs :");
+  for (int i = 0; i < 4; i++) Serial.printf("  M%d %s", i + 1, (e >> i) & 1 ? "inverse" : "normal ");
+  Serial.println();
 }
 
 static void cmd_drive() {
@@ -214,6 +230,7 @@ static void run_command(char *cmd) {
   else if (!strcmp(word, "enc") && !strcmp(arg1, "reset")) { mecanum_reset_counts(); Serial.println("compteurs a 0"); }
   else if (!strcmp(word, "enc")) cmd_enc();
   else if (!strcmp(word, "motor") && arg2[0]) cmd_motor(atoi(arg1), atoi(arg2), arg3[0] ? atoi(arg3) : 1000);
+  else if (!strcmp(word, "dir") || !strcmp(word, "encdir")) cmd_dir(word, arg1[0] ? atoi(arg1) : 0);
   else if (!strcmp(word, "drive")) cmd_drive();
   else if (!strcmp(word, "stop")) { mecanum_failsafe(); Serial.println("moteurs arretes"); }
   else if (!strcmp(word, "crsf")) cmd_crsf();

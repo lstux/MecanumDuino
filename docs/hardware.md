@@ -103,7 +103,13 @@ dernier tour), commande `lidar` du mode test, `GET /api/lidar` (360 distances en
   programmée : `STRAP_JTAG_SEL` = False). 45 et 0 ne sont plus utilisées.
 - **Moteurs au boot** : les entrées IN1/IN2 de l'AT8236 sont tirées à 0 (~100 kΩ) et le firmware
   les met à 0 en tout premier (`mecanum_begin()`) : pas de démarrage intempestif.
-- **Sens des moteurs et encodeurs** : repris de la V1, à revérifier (`motor n v`, `enc`).
+- **Sens des moteurs et encodeurs** : réglables sans recompiler et gardés dans le robot.
+  Robot sur cale, en mode test série : `motor n 120` doit faire tourner la roue n dans le sens
+  qui fait avancer le robot, et `enc` doit montrer son compteur qui augmente ; sinon `dir n`
+  (moteur) ou `encdir n` (encodeur), `dir` pour voir l'état. Même chose dans l'app tablette
+  (Réglages → Moteurs, bouton « Essayer »). D'après le mixage : M1 avant gauche, M2 arrière
+  gauche, M3 arrière droite, M4 avant droite. Valeurs par défaut : `MOTOR_INVERT_DEFAULT` et
+  `ENCODER_INVERT_DEFAULT` dans `include/config.h`.
 - **Batterie** : coefficient théorique 5,545 (122/22) ; lecture via `analogReadMilliVolts`
   (étalonnage d'usine de l'ADC). Ajuster `BATTERY_COEFFICIENT` au multimètre.
 - **GPIO35–37 sont réservés à la PSRAM octale** sur un N16R8 : ne pas les utiliser.

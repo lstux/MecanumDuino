@@ -1,14 +1,20 @@
 #include <Arduino.h>
 #include <ESPDCMotor.h>
+#include <Preferences.h>
 #include "mecanum_wheels.h"
 #include "pins_config.h"
 #include "config.h"
 
-// Sens repris de la V1 : a verifier en mode test (« motor n v ») apres recablage
-ESPDCMotor m1(MOTOR1_IN1_PIN, MOTOR1_IN2_PIN, ESPDCMOTOR_INVERTED, MOTOR1_CHA_PIN, MOTOR1_CHB_PIN);
-ESPDCMotor m2(MOTOR2_IN1_PIN, MOTOR2_IN2_PIN, ESPDCMOTOR_INVERTED, MOTOR2_CHA_PIN, MOTOR2_CHB_PIN);
+// Sens appliques au demarrage d'apres la NVS (defauts : MOTOR_INVERT_DEFAULT dans config.h)
+ESPDCMotor m1(MOTOR1_IN1_PIN, MOTOR1_IN2_PIN, ESPDCMOTOR_UNINVERTED, MOTOR1_CHA_PIN, MOTOR1_CHB_PIN);
+ESPDCMotor m2(MOTOR2_IN1_PIN, MOTOR2_IN2_PIN, ESPDCMOTOR_UNINVERTED, MOTOR2_CHA_PIN, MOTOR2_CHB_PIN);
 ESPDCMotor m3(MOTOR3_IN1_PIN, MOTOR3_IN2_PIN, ESPDCMOTOR_UNINVERTED, MOTOR3_CHA_PIN, MOTOR3_CHB_PIN);
 ESPDCMotor m4(MOTOR4_IN1_PIN, MOTOR4_IN2_PIN, ESPDCMOTOR_UNINVERTED, MOTOR4_CHA_PIN, MOTOR4_CHB_PIN);
+static ESPDCMotor *const motors[4] = { &m1, &m2, &m3, &m4 };
+static uint8_t motor_inv = MOTOR_INVERT_DEFAULT;
+static uint8_t enc_inv = ENCODER_INVERT_DEFAULT;
+static volatile uint8_t test_n = 0;          // roue en essai (1..4), 0 = aucune
+static volatile unsigned long test_until = 0;
 volatile long m1count = 0;
 volatile long m2count = 0;
 volatile long m3count = 0;
@@ -19,7 +25,18 @@ void IRAM_ATTR m2InterruptHandler() { if (!digitalRead(MOTOR2_CHB_PIN)) m2count+
 void IRAM_ATTR m3InterruptHandler() { if (!digitalRead(MOTOR3_CHB_PIN)) m3count++; else m3count--; }
 void IRAM_ATTR m4InterruptHandler() { if (!digitalRead(MOTOR4_CHB_PIN)) m4count++; else m4count--; }
 
+static void apply_directions() {
+  for (int i = 0; i < 4; i++) motors[i]->setDirection((motor_inv >> i) & 1 ? ESPDCMOTOR_INVERTED : ESPDCMOTOR_UNINVERTED);
+}
+
 void mecanum_begin() {
+  Preferences p;
+  if (p.begin("motors", true)) {
+    motor_inv = p.getUChar("inv", MOTOR_INVERT_DEFAULT) & 0x0F;
+    enc_inv = p.getUChar("enc", ENCODER_INVERT_DEFAULT) & 0x0F;
+    p.end();
+  }
+  apply_directions();
   m1.begin(); attachInterrupt(MOTOR1_CHA_PIN, m1InterruptHandler, CHANGE);
   m2.begin(); attachInterrupt(MOTOR2_CHA_PIN, m2InterruptHandler, CHANGE);
   m3.begin(); attachInterrupt(MOTOR3_CHA_PIN, m3InterruptHandler, RISING);
@@ -27,7 +44,6 @@ void mecanum_begin() {
 }
 
 void mecanum_motor(uint8_t n, int speed) {
-  ESPDCMotor *motors[4] = { &m1, &m2, &m3, &m4 };
   if (n < 1 || n > 4) return;
   motors[n - 1]->setSpeed(speed);
 }
@@ -36,6 +52,39 @@ void mecanum_counts(long counts[4]) {
   noInterrupts();
   counts[0] = m1count; counts[1] = m2count; counts[2] = m3count; counts[3] = m4count;
   interrupts();
+  for (int i = 0; i < 4; i++) if ((enc_inv >> i) & 1) counts[i] = -counts[i];
+}
+
+uint8_t mecanum_motor_inverted() { return motor_inv; }
+uint8_t mecanum_encoder_inverted() { return enc_inv; }
+
+void mecanum_set_inverted(uint8_t motors_mask, uint8_t enc_mask) {
+  motor_inv = motors_mask & 0x0F;
+  enc_inv = enc_mask & 0x0F;
+  apply_directions();
+  Preferences p;
+  if (p.begin("motors", false)) {
+    p.putUChar("inv", motor_inv);
+    p.putUChar("enc", enc_inv);
+    p.end();
+  }
+  Serial.printf("Sens : moteurs inverses 0x%X, encodeurs inverses 0x%X (enregistre)\n", motor_inv, enc_inv);
+}
+
+void mecanum_test_start(uint8_t n, int dir) {
+  if (n < 1 || n > 4) return;
+  mecanum_failsafe();
+  test_until = millis() + MOTOR_TEST_MS;
+  test_n = n;
+  motors[n - 1]->setSpeed(dir < 0 ? -MOTOR_TEST_SPEED : MOTOR_TEST_SPEED);
+}
+
+bool mecanum_test_running() {
+  if (test_n && (long)(millis() - test_until) >= 0) {
+    motors[test_n - 1]->stop();
+    test_n = 0;
+  }
+  return test_n != 0;
 }
 
 void mecanum_reset_counts() {
@@ -45,6 +94,7 @@ void mecanum_reset_counts() {
 }
 
 void mecanum_failsafe() {
+  test_n = 0;
   m1.stop();
   m2.stop();
   m3.stop();
@@ -62,6 +112,7 @@ void mecanum_update(int roll, int pitch, int yaw, bool armed) {
 }
 
 void mecanum_drive(float roll, float pitch, float yaw, bool armed) {
+  test_n = 0;  // une commande de conduite annule l'essai d'une roue
   if (!armed) {
     mecanum_failsafe();
     return;

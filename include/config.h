@@ -32,6 +32,12 @@
 
 #define NBLEDS 32
 
+// Sens des moteurs et des encodeurs : valeurs par defaut (bit 0 = M1 ... bit 3 = M4), modifiables
+// sans recompiler (mode test « dir » / « encdir », ou app tablette > Reglages > Moteurs) et gardees en NVS.
+#define MOTOR_INVERT_DEFAULT   0b0011  // repris de la V1 : M1 et M2 inverses
+#define ENCODER_INVERT_DEFAULT 0b0000
+#define MOTOR_TEST_SPEED       120     // essai d'une roue depuis l'app (sur 255)
+#define MOTOR_TEST_MS          700
 #define MOTOR_MAXSPEED 128 // sur 255 : rapport cyclique max sur IN1/IN2 (50 %). En V1, la meme valeur reglait la limite de courant via ISET.
 
 // PCA9685 (servos du bras + pan/tilt camera)

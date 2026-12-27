@@ -1,7 +1,7 @@
 // Service worker : garde la coque de l'app (HTML, CSS, JS, polices, icônes) pour démarrer vite et
 // hors ligne. Les données du robot (/api, /ws, /update) ne passent jamais par le cache.
 // Changer VERSION à chaque modification de l'interface pour forcer la mise à jour.
-const VERSION = 'mecanum-ui-1';
+const VERSION = 'mecanum-ui-2';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'fonts/orbitron-latin-500-normal.woff2', 'fonts/orbitron-latin-700-normal.woff2', 'fonts/exo-2-latin-400-normal.woff2',
   'fonts/exo-2-latin-600-normal.woff2', 'fonts/cinzel-latin-700-normal.woff2', 'fonts/alegreya-sans-latin-400-normal.woff2',
