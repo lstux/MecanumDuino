@@ -144,6 +144,11 @@ input[type=range]{width:100%;height:44px;accent-color:var(--accent);touch-action
 .form{display:grid;gap:10px;margin-top:10px}
 .settings input,.settings select{user-select:text;-webkit-user-select:text}
 progress{width:100%;accent-color:var(--accent)}
+.motors{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.motors th{color:var(--muted);font-weight:600;text-align:left;padding:4px 6px}
+.motors td{padding:4px 6px;border-top:1px solid var(--line)}
+.motors td:nth-child(4){font-variant-numeric:tabular-nums}
+.motors small{display:block;color:var(--muted)}
 
 /* onglets */
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 max(20px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
